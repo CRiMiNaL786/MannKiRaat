@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MANN KI RAAT — Tamasha Mahal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #050508; color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    #game-container {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 1; touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Lightweight VHS Scanlines & Vignette */
+    .scanlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 2px,
+        rgba(0,0,0,0.16) 3px, rgba(0,0,0,0.16) 4px
+      );
+      opacity: 0.3;
+    }
+    .vhs-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 11;
+      background: radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.65) 100%);
+    }
+    #danger-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12;
+      background: radial-gradient(circle, rgba(220,38,38,0) 38%, rgba(220,38,38,0.85) 100%);
+      opacity: 0; transition: opacity 0.12s linear;
+    }
+    #safe-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12;
+      background: radial-gradient(circle, rgba(16,185,129,0) 58%, rgba(16,185,129,0.28) 100%);
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    #hide-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 13;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(16, 9, 5, 0.96) 0%, rgba(16, 9, 5, 0.96) 14%,
+        rgba(16, 9, 5, 0.08) 15%, rgba(16, 9, 5, 0.08) 23%,
+        rgba(16, 9, 5, 0.96) 24%, rgba(16, 9, 5, 0.96) 38%
+      );
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+    #scare-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1200;
+      background: radial-gradient(circle, #ffffff 0%, #fbbf24 35%, #dc2626 75%, #000000 100%);
+      opacity: 0; transition: opacity 0.18s ease-out;
+    }
+    #camera-flash-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1180;
+      background: #ffffff;
+      opacity: 0; transition: opacity 0.22s ease-out;
+    }
+    #shutter-frame {
+      position: fixed; inset: 14px; pointer-events: none; z-index: 1185;
+      border: 3px solid rgba(255,255,255,0.9);
+      border-radius: 14px;
+      opacity: 0; transition: opacity 0.25s ease-out;
+    }
+
+    @keyframes blinkRec { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+    .rec-dot { animation: blinkRec 1s infinite; }
+
+    /* Virtual Joystick */
+    #joy-zone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 999;
+      touch-action: none;
+    }
+    #joy-base {
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: rgba(15, 18, 24, 0.58);
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.65), inset 0 0 14px rgba(245, 158, 11, 0.15);
+      position: relative;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .joy-arrow {
+      position: absolute; font-size: 10px;
+      color: rgba(255, 255, 255, 0.45); pointer-events: none; line-height: 1;
+    }
+    .joy-up { top: 7px; left: 50%; transform: translateX(-50%); }
+    .joy-down { bottom: 7px; left: 50%; transform: translateX(-50%); }
+    .joy-left { left: 8px; top: 50%; transform: translateY(-50%); }
+    .joy-right { right: 8px; top: 50%; transform: translateY(-50%); }
+
+    #joy-knob {
+      width: 46px; height: 46px; border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b 65%, #b45309);
+      border: 2.5px solid #ffffff;
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.75);
+    }
+
+    #action-pad {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 999;
+      touch-action: none;
+    }
+
+    /* Scrollable modals */
+    .scroll-touch {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      background: rgba(255,255,255,0.2); height: 6px; border-radius: 999px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #f59e0b; cursor: pointer; border: 2px solid #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Viewport -->
+  <div id="game-container"></div>
+
+  <!-- Visual Overlays -->
+  <div class="scanlines"></div>
+  <div class="vhs-vignette"></div>
+  <div id="danger-vignette"></div>
+  <div id="safe-vignette"></div>
+  <div id="hide-overlay"></div>
+  <div id="scare-flash"></div>
+  <div id="camera-flash-overlay"></div>
+  <div id="shutter-frame" class="flex items-start justify-center pt-5">
+    <div class="px-4 py-1.5 rounded-full bg-black/80 border border-white/60 text-white mono text-xs sm:text-sm font-black tracking-widest">
+      📸 CLICK! PERFECT ANGLE!
+    </div>
+  </div>
+
+  <!-- 1. DISCLAIMER SCREEN -->
+  <div id="screen-disclaimer" class="fixed inset-0 z-[1100] bg-black/95 flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs mono uppercase tracking-widest">
+        <span>⚠</span> Parody &amp; Satire Notice
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">DISCLAIMER</h1>
+      <p class="text-zinc-300 text-sm leading-relaxed">
+        <strong class="text-white">Mann Ki Raat</strong> is a purely fictional horror-comedy stealth parody set in <span class="text-amber-400 font-semibold">Tamasha Mahal</span>. All characters, dialogues, and events are exaggerated satire.
+      </p>
+      <div class="bg-emerald-950/35 border border-emerald-800/50 rounded-xl p-3 text-xs text-emerald-200 text-left space-y-1">
+        <div><strong>📸 Camera Flash Stun:</strong> Hit <strong>SNAP</strong> (or <span class="mono">Q</span>) to make Mitraman stop &amp; pose for 5 seconds!</div>
+        <div><strong>🗺️ Full Pause Map:</strong> Tap <strong>Pause</strong> for a full blueprint map &amp; room directory.</div>
+        <div><strong>📱 Live Phone:</strong> Check <strong>MSG</strong> for WhatsApp &amp; Chief News Editor updates!</div>
+      </div>
+      <button id="btn-disclaimer-continue" class="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-black font-extrabold tracking-wide transition shadow-lg shadow-amber-500/20">
+        CONTINUE
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. MAIN MENU SCREEN -->
+  <div id="screen-menu" class="hidden fixed inset-0 z-[1050] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950/92 border border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-2xl text-center space-y-4">
+      <div class="space-y-1">
+        <div class="flex items-center justify-center gap-2 text-[11px] mono text-red-400 tracking-widest uppercase">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 rec-dot"></span>
+          CAM-01 · TAMASHA MAHAL
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tighter text-white drop-shadow-[0_0_16px_rgba(245,158,11,0.35)]">
+          MANN KI RAAT
+        </h1>
+        <p class="text-amber-400/90 italic text-xs sm:text-sm font-medium">
+          "Jahaan Camera, Wahaan Mitraman."
+        </p>
+      </div>
+
+      <button id="btn-play" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-black font-black text-base sm:text-lg tracking-wide transition shadow-lg shadow-amber-500/25">
+        ▶ PLAY MISSION
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-howto" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm">
+          How to Play
+        </button>
+        <button id="btn-menu-mute" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm">
+          🔊 Audio: ON
+        </button>
+        <button id="btn-menu-touch" class="col-span-2 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm">
+          🕹️ Touch UI: ON
+        </button>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5 text-left">
+        <div class="flex justify-between items-center text-[11px] mono text-zinc-300">
+          <span>BRIGHTNESS</span>
+          <span id="brightness-val" class="text-amber-400 font-bold">115%</span>
+        </div>
+        <input id="brightness-slider" type="range" min="60" max="160" value="115" class="w-full" />
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="modal-howto" class="hidden fixed inset-0 z-[1150] bg-black/85 flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-black text-amber-400">HOW TO PLAY</h2>
+        <button id="btn-howto-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <ul class="text-xs sm:text-sm text-zinc-300 space-y-2 leading-relaxed">
+        <li><strong class="text-white">Goal:</strong> Collect <span class="text-amber-400 font-bold">3 Golden Tapes</span> in the Press Hall, Grand Library, and Chai Lounge, then escape via the North <span class="text-emerald-400 font-bold">Exit Gate</span>.</li>
+        <li><strong class="text-sky-400">📸 SNAP Camera Stun:</strong> Tap <strong>SNAP</strong> (or <span class="mono bg-zinc-800 px-1 rounded">Q</span> / Right-Click) while facing Mitraman to stun him into a 5-second photo-posing session! (10s recharge).</li>
+        <li><strong class="text-emerald-400">2 Safe Rooms:</strong> Duck into the glowing green <strong>Chai Safe Room</strong> or <strong>No-Camera Safe Room</strong>. Mitraman is blocked outside &amp; Stamina regens 2.5x faster.</li>
+        <li><strong class="text-amber-300">🗺️ Tactical Map &amp; 📱 Phone:</strong> Tap <strong>Pause</strong> for the full blueprint map &amp; room guide, or tap <strong>📱 MSG</strong> (<span class="mono bg-zinc-800 px-1 rounded">M</span>) for WhatsApp &amp; Editor tips!</li>
+      </ul>
+      <button id="btn-howto-ok" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- 3. IN-GAME CAMCORDER HUD -->
+  <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col justify-between">
+    <!-- Top Row -->
+    <div class="flex justify-between items-start gap-1.5">
+      <!-- Top-Left: REC + Signal + Compact Minimap -->
+      <div class="flex flex-col gap-1.5">
+        <div class="bg-black/68 border border-white/15 rounded-xl px-2.5 py-1.5 space-y-0.5">
+          <div class="flex items-center gap-1.5 mono text-[11px] sm:text-xs font-bold text-white">
+            <span class="w-2 h-2 rounded-full bg-red-600 rec-dot"></span>
+            <span>REC</span>
+            <span id="hud-timer" class="text-zinc-300">00:00:00</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] mono text-zinc-400">SIGNAL</span>
+            <div id="signal-bars" class="flex items-end gap-0.5 h-2.5">
+              <span class="w-1 h-1 bg-zinc-700 rounded-sm"></span>
+              <span class="w-1 h-1.5 bg-zinc-700 rounded-sm"></span>
+              <span class="w-1 h-2 bg-zinc-700 rounded-sm"></span>
+              <span class="w-1 h-2.5 bg-zinc-700 rounded-sm"></span>
+              <span class="w-1 h-3 bg-zinc-700 rounded-sm"></span>
+            </div>
+            <span id="signal-status" class="text-[9px] mono font-bold text-emerald-400">CLEAR</span>
+          </div>
+        </div>
+
+        <!-- Compact Tamasha Cam Minimap -->
+        <div class="bg-black/70 border border-white/20 rounded-xl p-1 w-[94px] sm:w-[116px] shadow-lg">
+          <div class="flex justify-between items-center text-[7px] sm:text-[8px] mono text-zinc-400 px-0.5 mb-0.5">
+            <span>TAMASHA CAM</span>
+            <span class="text-emerald-400 font-bold">S=SAFE</span>
+          </div>
+          <canvas id="minimap" width="115" height="115" class="w-full h-auto rounded-lg bg-zinc-950"></canvas>
+        </div>
+      </div>
+
+      <!-- Top-Right: Objective + MSG + Pause + FS -->
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+        <div class="flex flex-wrap justify-end items-center gap-1.5">
+          <div class="bg-black/68 border border-white/15 rounded-xl px-2.5 py-1 text-right">
+            <div class="text-[8px] mono uppercase tracking-widest text-zinc-400">OBJECTIVE</div>
+            <div id="hud-objective" class="text-[11px] sm:text-xs font-extrabold text-amber-400">Tapes: 0/3</div>
+          </div>
+
+          <!-- Glowing Phone MSG Button -->
+          <button id="btn-hud-msg" title="Open Phone Messages (M)" class="relative bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 rounded-xl px-2.5 py-2 text-[11px] mono font-extrabold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.35)]">
+            📱 MSG
+            <span id="msg-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border border-white animate-pulse">0</span>
+          </button>
+
+          <button id="btn-hud-fs" title="Fullscreen" class="bg-black/75 hover:bg-zinc-800 border border-white/15 rounded-xl px-2.5 py-2 text-xs mono font-bold text-white">
+            ⛶
+          </button>
+          <button id="btn-hud-pause" title="Pause & Map (Esc)" class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 rounded-xl px-2.5 py-2 text-xs mono font-extrabold text-amber-300">
+            ⏸ MAP
+          </button>
+        </div>
+
+        <!-- LIVE ROOM PILL + 1-LINE DESCRIPTION -->
+        <div id="room-info-card" class="max-w-[215px] sm:max-w-[290px] bg-black/72 border border-amber-400/40 rounded-xl px-2.5 py-1.5 text-right shadow-lg pointer-events-none">
+          <div id="hud-room-name" class="text-[11px] sm:text-xs mono font-black text-amber-300 tracking-wide">
+            📍 GRAND CORRIDOR
+          </div>
+          <div id="hud-room-desc" class="text-[9px] sm:text-[10px] text-zinc-300 leading-tight mt-0.5">
+            Red carpet runway of Tamasha Mahal. Watch out for Mitraman!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-blocking WhatsApp Notification Banner -->
+    <button id="phone-toast" class="hidden pointer-events-auto fixed top-16 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] sm:max-w-md w-max bg-zinc-950/95 border-2 border-emerald-400/80 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-[0_0_24px_rgba(16,185,129,0.45)] text-left transition active:scale-95">
+      <span class="text-lg">💬</span>
+      <div class="min-w-0">
+        <div id="phone-toast-sender" class="text-[10px] mono font-extrabold text-emerald-400 uppercase">Chief News Editor</div>
+        <div id="phone-toast-text" class="text-xs text-white font-semibold truncate max-w-[68vw] sm:max-w-xs">Arnoob! Camera flash maar!</div>
+      </div>
+    </button>
+
+    <!-- Safe Room & Posing Badges -->
+    <div id="safe-room-banner" class="hidden fixed top-28 sm:top-16 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1 rounded-full bg-emerald-950/92 border-2 border-emerald-400 text-emerald-200 mono text-[10px] sm:text-xs font-black tracking-wide shadow-[0_0_18px_rgba(16,185,129,0.5)] whitespace-nowrap">
+      🛡️ SAFE ZONE — MITRAMAN BLOCKED
+    </div>
+    <div id="posing-banner" class="hidden fixed top-36 sm:top-24 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-amber-500/95 border-2 border-white text-black mono text-xs font-black tracking-wide shadow-[0_0_20px_rgba(245,158,11,0.75)] whitespace-nowrap">
+      📸 POSING FOR CAMERAS! 5.0s
+    </div>
+
+    <!-- Center Crosshair & Prompts -->
+    <div class="fixed inset-0 pointer-events-none flex flex-col items-center justify-center">
+      <div id="crosshair" class="w-2 h-2 rounded-full bg-white/85 border border-black/70"></div>
+      <div id="interact-prompt" class="hidden mt-4 px-3.5 py-1 rounded-full bg-black/85 border border-amber-400/70 text-amber-300 mono text-xs font-bold shadow-lg">
+        [E] Interact
+      </div>
+      <div id="status-toast" class="hidden mt-2 px-3.5 py-1 rounded-lg bg-zinc-950/92 border border-amber-500/60 text-amber-200 text-xs font-semibold text-center max-w-[85vw]"></div>
+    </div>
+
+    <!-- Satirical Subtitle Bar -->
+    <div id="subtitle-box" class="hidden fixed bottom-36 sm:bottom-20 left-1/2 -translate-x-1/2 z-30 max-w-[88vw] sm:max-w-md w-max px-3.5 py-1.5 rounded-xl bg-black/88 border border-orange-500/60 text-center shadow-xl">
+      <span class="text-orange-400 font-bold text-xs">Mitraman: </span>
+      <span id="subtitle-text" class="text-zinc-100 text-xs italic"></span>
+    </div>
+
+    <!-- Bottom Center: Compact Stamina Bar (Raised slightly on portrait to avoid overlaps) -->
+    <div class="fixed bottom-[136px] sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 w-32 sm:w-44">
+      <div id="hud-hidden-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 mono text-[10px] font-bold">
+        <span>●</span> HIDDEN
+      </div>
+      <div class="w-full bg-black/68 border border-white/15 rounded-xl px-2 py-1.5 space-y-1">
+        <div class="flex justify-between text-[9px] mono text-zinc-300">
+          <span id="stamina-label">STAMINA</span>
+          <span id="hud-stamina-pct">100%</span>
+        </div>
+        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="hud-stamina-bar" class="h-full bg-amber-400 transition-colors" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANDROID / MOBILE MULTI-TOUCH CONTROLS -->
+  <div id="touch-controls" class="hidden">
+    <div id="joy-zone">
+      <div id="joy-base">
+        <span class="joy-arrow joy-up">▲</span>
+        <span class="joy-arrow joy-down">▼</span>
+        <span class="joy-arrow joy-left">◄</span>
+        <span class="joy-arrow joy-right">►</span>
+        <div id="joy-knob"></div>
+      </div>
+    </div>
+
+    <div id="action-pad" class="flex flex-col items-end gap-2">
+      <!-- Top Row: USE + SNAP -->
+      <div class="flex gap-2">
+        <button id="touch-snap" class="relative overflow-hidden w-[72px] h-12 rounded-2xl bg-sky-500/30 border-2 border-sky-400 text-sky-200 font-black text-[11px] mono shadow-lg flex flex-col items-center justify-center">
+          <span id="snap-btn-label" class="relative z-10">📸 SNAP</span>
+          <div id="snap-charge-bar" class="absolute bottom-0 left-0 h-1 bg-sky-300" style="width: 100%"></div>
+        </button>
+        <button id="touch-interact" class="min-w-[84px] h-12 px-3 rounded-2xl bg-zinc-900/85 border-2 border-zinc-600 text-zinc-400 font-black text-[11px] mono tracking-wide shadow-lg transition">
+          USE
+        </button>
+      </div>
+      <!-- Bottom Row: FLASH + RUN -->
+      <div class="flex gap-2">
+        <button id="touch-flash" class="w-[72px] h-12 rounded-2xl bg-amber-500/30 border-2 border-amber-400 text-amber-300 font-extrabold text-[11px] mono shadow-lg">
+          FLASH
+        </button>
+        <button id="touch-run" class="w-[84px] h-12 rounded-2xl bg-zinc-900/85 border-2 border-white/30 text-white font-extrabold text-[11px] mono shadow-lg">
+          RUN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PAUSE MENU WITH FULL INTERACTIVE MAP & ROOM DIRECTORY -->
+  <div id="screen-pause" class="hidden fixed inset-0 z-[1060] bg-black/88 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="max-w-2xl w-full max-h-[94vh] bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 bg-zinc-900/60">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-white tracking-tight">TAMASHA MAHAL — TACTICAL PAUSE</h2>
+          <p class="text-[10px] sm:text-xs text-zinc-400 mono">Live Blueprint &amp; Room Guide</p>
+        </div>
+        <button id="btn-resume-top" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs sm:text-sm">
+          ▶ RESUME
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex border-b border-zinc-800 bg-zinc-950 text-xs font-extrabold mono">
+        <button id="tab-map" class="flex-1 py-2.5 text-amber-400 border-b-2 border-amber-400 bg-amber-500/10">
+          🗺️ FULL MANSION MAP
+        </button>
+        <button id="tab-settings" class="flex-1 py-2.5 text-zinc-400 hover:text-white border-b-2 border-transparent">
+          ⚙️ CONTROLS &amp; SETTINGS
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-3.5 sm:p-4 scroll-touch flex-1 space-y-4">
+        <!-- TAB 1: FULL BLUEPRINT MAP + LEGEND + ROOM DIRECTORY -->
+        <div id="pause-panel-map" class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 items-center sm:items-start">
+            <div class="w-full max-w-[320px] aspect-square bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 shrink-0">
+              <canvas id="full-map-canvas" width="460" height="460" class="w-full h-full rounded-lg bg-zinc-950"></canvas>
+            </div>
+            <!-- Visual Legend -->
+            <div class="flex-1 w-full bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 space-y-2 text-xs">
+              <div class="font-black text-amber-400 mono text-[11px] uppercase tracking-wider">Map Legend</div>
+              <div class="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-[11px] text-zinc-200">
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white inline-block border border-sky-400"></span> You (Live Direction)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Mitraman (Live Radar)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Golden Interview Tape</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Safe Room (No Cameras)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-amber-800 border border-sky-400 inline-block"></span> Hiding Wardrobe</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span> Exit Gate (North)</div>
+              </div>
+              <div class="pt-2 border-t border-zinc-800 text-[11px] text-sky-300">
+                <strong>Pro Tip:</strong> Use <strong>📸 SNAP</strong> (<span class="mono">Q</span>) when Mitraman charges down the Grand Corridor to stun him into posing for 5 seconds!
+              </div>
+            </div>
+          </div>
+
+          <!-- Room Directory -->
+          <div class="space-y-2">
+            <div class="font-black text-zinc-200 mono text-xs uppercase tracking-wider">Room Directory &amp; Tactical Intel</div>
+            <div id="room-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CONTROLS & SETTINGS -->
+        <div id="pause-panel-settings" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="btn-pause-mute" class="py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs">🔊 Audio: ON</button>
+            <button id="btn-pause-touch" class="py-3 rounded-xl bg-zinc-900 border border-amber-500/50 text-amber-300 font-bold text-xs">🕹️ Touch UI: ON</button>
+          </div>
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3.5 text-xs text-zinc-300 space-y-1.5">
+            <div class="font-bold text-amber-400 mono">DESKTOP CONTROLS</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">WASD</span> Move · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Mouse</span> Look · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Shift</span> Sprint</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">E</span> Hide / Grab · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">F</span> Flashlight · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Q</span> / Right-Click: 📸 Camera Stun</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> Phone Messages · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
+          </div>
+          <button id="btn-pause-menu" class="w-full py-3 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-red-200 font-bold text-xs">
+            EXIT TO MAIN MENU
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR) -->
+  <div id="screen-phone" class="hidden fixed inset-0 z-[1080] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="max-w-md w-full h-[86vh] max-h-[640px] bg-zinc-950 border-2 border-zinc-700 rounded-[28px] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Phone Status Bar -->
+      <div class="px-4 py-2 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] mono text-zinc-300">
+        <span class="font-bold text-emerald-400">WhatsApp · Tamasha 5G</span>
+        <button id="btn-phone-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">✕ CLOSE</button>
+      </div>
+
+      <!-- Chat Selector Tabs -->
+      <div id="phone-chat-tabs" class="flex gap-1.5 p-2 bg-zinc-900/70 border-b border-zinc-800 overflow-x-auto shrink-0"></div>
+
+      <!-- Active Chat Header -->
+      <div class="px-4 py-2 bg-emerald-950/40 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <div id="phone-active-name" class="text-sm font-black text-white">Chief News Editor</div>
+          <div id="phone-active-sub" class="text-[10px] text-emerald-400 mono">online · typing...</div>
+        </div>
+        <span id="phone-active-avatar" class="text-2xl">📺</span>
+      </div>
+
+      <!-- Messages List -->
+      <div id="phone-messages" class="flex-1 p-3 space-y-2.5 scroll-touch bg-[#0b141a]"></div>
+
+      <!-- Quick Reply Bar -->
+      <div class="p-2.5 bg-zinc-900 border-t border-zinc-800 space-y-1.5">
+        <div class="text-[9px] mono text-zinc-400 uppercase tracking-wider">1-Tap Quick Replies</div>
+        <div id="phone-quick-replies" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="screen-gameover" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
+    <div class="max-w-md w-full bg-zinc-950 border border-red-900/70 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+      <div class="text-xs mono text-red-400 tracking-widest uppercase">SIGNAL LOST · CAMERA SEIZED</div>
+      <h2 class="text-3xl font-black text-red-500">INTERVIEW CANCELLED!</h2>
+      <p class="text-sm text-zinc-300 italic">"Mitron... no unscripted questions! Camera idhar laao!"</p>
+      <div class="flex gap-3 pt-2">
+        <button id="btn-retry" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold">RESTART</button>
+        <button id="btn-gameover-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="screen-victory" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
+    <div class="max-w-md w-full bg-zinc-950 border border-emerald-700/70 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs mono uppercase tracking-widest">
+        BREAKING NEWS · LIVE
+      </div>
+      <h2 class="text-3xl font-black text-emerald-400 leading-tight">
+        EXCLUSIVE INTERVIEW LEAKED!
+      </h2>
+      <p class="text-sm text-zinc-300">
+        You escaped Tamasha Mahal with all 3 Tapes in <span id="victory-time" class="mono text-amber-400 font-bold">00:00:00</span>!
+      </p>
+      <div class="flex gap-3 pt-2">
+        <button id="btn-play-again" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold">PLAY AGAIN</button>
+        <button id="btn-victory-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TOUCH UI & DEVICE DETECTION
+    // =========================================================================
+    const isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 1024);
+    let touchUIEnabled = isTouchCapable;
+    let gameState = 'disclaimer';
+
+    function syncTouchUIButtons() {
+      const stateTxt = touchUIEnabled ? 'ON' : 'OFF';
+      document.getElementById('btn-menu-touch').textContent = `🕹️ Touch UI: ${stateTxt}`;
+      document.getElementById('btn-pause-touch').textContent = `🕹️ Touch UI: ${stateTxt}`;
+      const elTC = document.getElementById('touch-controls');
+      elTC.classList.toggle('hidden', gameState !== 'playing' || !touchUIEnabled);
+    }
+
+    window.addEventListener('touchstart', () => {
+      if (!touchUIEnabled) { touchUIEnabled = true; syncTouchUIButtons(); }
+    }, { passive: true, once: true });
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO ENGINE
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.ctx = null; this.master = null; this.muted = false; this.ready = false; }
+      unlock() {
+        if (this.ready) { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); return; }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.muted ? 0 : 0.72;
+          this.master.connect(this.ctx.destination);
+          // Subtle ambient mansion hum
+          const osc = this.ctx.createOscillator(), filter = this.ctx.createBiquadFilter(), gain = this.ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.value = 45;
+          filter.type = 'lowpass'; filter.frequency.value = 110;
+          gain.gain.value = 0.045;
+          osc.connect(filter); filter.connect(gain); gain.connect(this.master);
+          osc.start();
+          this.ready = true;
+        } catch (e) {}
+      }
+      setMuted(m) {
+        this.muted = m;
+        if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.04);
+      }
+      playClick() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(200, t + 0.04);
+        g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.05);
+      }
+      playCameraShutter(hitTarget) {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        // Crisp mechanical shutter click
+        const o1 = this.ctx.createOscillator(), g1 = this.ctx.createGain();
+        o1.type = 'triangle'; o1.frequency.setValueAtTime(1400, t); o1.frequency.exponentialRampToValueAtTime(180, t + 0.06);
+        g1.gain.setValueAtTime(0.28, t); g1.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        o1.connect(g1); g1.connect(this.master); o1.start(t); o1.stop(t + 0.08);
+        // High-pitched flash capacitor whine + sparkle chime on hit
+        if (hitTarget) {
+          [880, 1174, 1568, 2093].forEach((f, i) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(f, t + 0.05 + i * 0.055);
+            g.gain.setValueAtTime(0.14, t + 0.05 + i * 0.055);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + i * 0.055 + 0.25);
+            o.connect(g); g.connect(this.master); o.start(t + 0.05 + i * 0.055); o.stop(t + 0.05 + i * 0.055 + 0.28);
+          });
+        }
+      }
+      playWhatsAppPing() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        [784, 1046].forEach((f, i) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.09);
+          g.gain.setValueAtTime(0.16, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.22);
+          o.connect(g); g.connect(this.master); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.24);
+        });
+      }
+      playCreak() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.linearRampToValueAtTime(95, t + 0.18);
+        g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.22);
+      }
+      playFootstep(sprinting, volume = 0.1) {
+        if (!this.ready || this.muted || volume <= 0.01) return;
+        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(sprinting ? 105 : 75, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.08);
+        g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
+      }
+      playHeartbeat(intensity) {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime, v = 0.1 + intensity * 0.25;
+        [0, 0.15].forEach((off, i) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(i === 0 ? 60 : 50, t + off);
+          o.frequency.exponentialRampToValueAtTime(26, t + off + 0.11);
+          g.gain.setValueAtTime(v * (i === 0 ? 1 : 0.7), t + off);
+          g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.13);
+          o.connect(g); g.connect(this.master); o.start(t + off); o.stop(t + off + 0.14);
+        });
+      }
+      playSafeChime() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        [440, 554, 659].forEach((f, i) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.07);
+          g.gain.setValueAtTime(0.12, t + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.35);
+          o.connect(g); g.connect(this.master); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.38);
+        });
+      }
+      playChaseSting() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        [220, 233, 440].forEach(f => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.28);
+          g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+          o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.34);
+        });
+      }
+      playTapeChime() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        [523, 659, 784, 1046].forEach((f, i) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.06);
+          g.gain.setValueAtTime(0.15, t + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.22);
+          o.connect(g); g.connect(this.master); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.24);
+        });
+      }
+      playCameraScare() {
+        if (!this.ready || this.muted) return;
+        const t = this.ctx.currentTime;
+        [140, 148, 296, 440, 622].forEach(f => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.82, t + 0.65);
+          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+          o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.72);
+        });
+      }
+    }
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVAS TEXTURES (Distinct Floor & Wall Styles per Room)
+    // =========================================================================
+    function makeWallTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1b120e'; g.fillRect(0, 0, 256, 22);
+      g.fillStyle = '#c29242'; g.fillRect(0, 22, 256, 5);
+      g.fillStyle = '#33161a'; g.fillRect(0, 27, 256, 142);
+      g.fillStyle = '#421c22';
+      for (let x = 0; x < 256; x += 24) g.fillRect(x, 27, 10, 142);
+      g.fillStyle = '#b88635'; g.fillRect(0, 169, 256, 7);
+      g.fillStyle = '#261810'; g.fillRect(0, 176, 256, 80);
+      g.strokeStyle = '#5c3c24'; g.lineWidth = 4;
+      g.strokeRect(12, 184, 106, 52); g.strokeRect(138, 184, 106, 52);
+      g.fillStyle = '#140c08'; g.fillRect(0, 244, 256, 12);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeFloorTex(mode) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      if (mode === 'carpet') {
+        g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = '#eab308'; g.lineWidth = 8; g.strokeRect(6, 6, 116, 116);
+      } else if (mode === 'safe') {
+        g.fillStyle = '#064e3b'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#047857'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+        g.strokeStyle = '#34d399'; g.lineWidth = 3; g.strokeRect(2, 2, 124, 124);
+      } else if (mode === 'studio') {
+        g.fillStyle = '#1e293b'; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = '#334155'; g.lineWidth = 2; g.strokeRect(4, 4, 120, 120);
+      } else if (mode === 'library') {
+        g.fillStyle = '#452714'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#5c351c';
+        for (let y = 0; y < 128; y += 16) g.fillRect(0, y, 128, 6);
+        g.strokeStyle = '#2e180b'; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128);
+      } else if (mode === 'chai') {
+        g.fillStyle = '#7c2d12'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#9a3412'; g.fillRect(4, 4, 58, 58); g.fillRect(66, 66, 58, 58);
+        g.strokeStyle = '#431407'; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128);
+      } else if (mode === 'banquet') {
+        g.fillStyle = '#4c0519'; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = '#ca8a04'; g.lineWidth = 4; g.strokeRect(8, 8, 112, 112);
+      } else {
+        // Checkered marble
+        g.fillStyle = '#27272a'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#52525b'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeWoodTex() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#4a2e1b'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = '#1f1108'; g.lineWidth = 4;
+      g.strokeRect(6, 6, 54, 116); g.strokeRect(68, 6, 54, 116);
+      g.fillStyle = '#eab308';
+      g.beginPath(); g.arc(52, 74, 4, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(76, 74, 4, 0, Math.PI * 2); g.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeBookshelfTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#2d1a0f'; g.fillRect(0, 0, 256, 256);
+      const colors = ['#7f1d1d', '#1e3a8a', '#065f46', '#92400e', '#581c87', '#9a3412'];
+      for (let row = 0; row < 4; row++) {
+        const sy = 14 + row * 60;
+        g.fillStyle = '#160c07'; g.fillRect(10, sy, 236, 48);
+        let x = 14;
+        while (x < 236) {
+          const bw = 11 + ((x * 7 + row * 13) % 9);
+          const bh = 36 + ((x * 3 + row * 5) % 10);
+          g.fillStyle = colors[(x + row) % colors.length];
+          g.fillRect(x, sy + 48 - bh, bw - 2, bh);
+          x += bw;
+        }
+        g.fillStyle = '#4a2c18'; g.fillRect(6, sy + 48, 244, 8);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeSignTex(title, sub, bg = '#022c22', border = '#34d399', fg = '#6ee7b7') {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+      const g = c.getContext('2d');
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 96);
+      g.strokeStyle = border; g.lineWidth = 8; g.strokeRect(4, 4, 248, 88);
+      g.fillStyle = fg; g.font = 'bold 24px Inter, sans-serif'; g.textAlign = 'center';
+      g.fillText(title, 128, 42);
+      g.fillStyle = '#ffffff'; g.font = 'bold 14px JetBrains Mono, monospace';
+      g.fillText(sub, 128, 74);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // =========================================================================
+    // 4. 23x23 TAMASHA MAHAL MAP & EXACT ROOM DEFINITIONS
+    // 1=Wall, 0=Corridor Marble, 2=Red Carpet, 3=Press Studio, 4=Library Wood,
+    // 5=Chai Terracotta, 6=Banquet Royal, S=Chai Safe Room, Z=No-Camera Safe Room,
+    // P=Player, E=Exit Gate, T=Tape, W=Wardrobe, M=Mitraman
+    // =========================================================================
+    const TILE = 4.0;
+    const WALL_H = 4.0;
+    const MAP = [
+      "11111111111E11111111111",
+      "13333331100200114444441",
+      "133T33311002001144W4441",
+      "13333331100200114444441",
+      "1333333000020000444T441",
+      "13333331100200114444441",
+      "13333331100200114444441",
+      "11111111100200111111111",
+      "11111111100200111111111",
+      "11111111100M00111111111",
+      "1SSSSS11100200111ZZZZZ1",
+      "1SSSSS00000200000ZZZZZ1",
+      "1SSSSS11100200111ZZZZZ1",
+      "11111111100200111111111",
+      "11111111100200111111111",
+      "15555551100200116666661",
+      "15555551100200116666661",
+      "15555551100200116666661",
+      "15555550000200006666661",
+      "155T555110020011666W661",
+      "155W5551100P00116666661",
+      "15555551100200116666661",
+      "11111111111111111111111"
+    ];
+    const ROWS = MAP.length;
+    const COLS = MAP[0].length;
+
+    const ROOMS = {
+      corridor: {
+        id: 'corridor', name: 'GRAND CORRIDOR', icon: '🏛️', mapColor: '#3f1d24',
+        desc: 'Red carpet runway of Tamasha Mahal. Long sightlines — watch out for Mitraman!',
+        tactical: 'Connects all 6 wings and the North Exit Gate. Use SNAP flash if he charges you here!'
+      },
+      press: {
+        id: 'press', name: 'PRESS BRIEFING HALL', icon: '🎙️', mapColor: '#1e3a5f',
+        desc: 'Live studio lights & 40 microphones. Whatever you do, don\'t ask unscripted questions.',
+        tactical: 'Northwest Wing. Contains 1 Golden Interview Tape behind the podium.'
+      },
+      library: {
+        id: 'library', name: 'GRAND LIBRARY', icon: '📚', mapColor: '#5c351c',
+        desc: 'Dusty teleprompters & classified files. Plenty of bookshelves and wardrobes to break line of sight.',
+        tactical: 'Northeast Wing. Contains 1 Golden Tape and a hiding Wardrobe.'
+      },
+      chai: {
+        id: 'chai', name: 'CHAI LOUNGE', icon: '☕', mapColor: '#7c2d12',
+        desc: 'Smells like elaichi & politics. Check behind the chai counter for hidden tapes.',
+        tactical: 'Southwest Wing. Contains 1 Golden Tape and a hiding Wardrobe.'
+      },
+      banquet: {
+        id: 'banquet', name: 'VIP BANQUET HALL', icon: '🕯️', mapColor: '#581c3a',
+        desc: 'Lavish dinner hall for special guests. Great loop around the table to juke Mitraman.',
+        tactical: 'Southeast Wing. Loop around the banquet table or duck into the Wardrobe.'
+      },
+      safe_chai: {
+        id: 'safe_chai', name: 'CHAI SAFE ROOM', icon: '🛡️', mapColor: '#047857',
+        desc: 'Certified No-Camera Zone. Mitraman cannot enter — catch your breath and check your phone!',
+        tactical: 'West Mid Sanctuary. Stamina regens 2.5x faster here.'
+      },
+      safe_nocam: {
+        id: 'safe_nocam', name: 'NO-CAMERA SAFE ROOM', icon: '🛡️', mapColor: '#047857',
+        desc: 'Certified No-Camera Zone. Mitraman cannot enter — catch your breath and check your phone!',
+        tactical: 'East Mid Sanctuary. Stamina regens 2.5x faster here.'
+      }
+    };
+
+    function getRoomByCell(r, c) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return ROOMS.corridor;
+      if (r >= 1 && r <= 6 && c >= 1 && c <= 7) return ROOMS.press;
+      if (r >= 1 && r <= 6 && c >= 15 && c <= 21) return ROOMS.library;
+      if (r >= 15 && r <= 21 && c >= 1 && c <= 7) return ROOMS.chai;
+      if (r >= 15 && r <= 21 && c >= 15 && c <= 21) return ROOMS.banquet;
+      if (r >= 10 && r <= 12 && c >= 1 && c <= 5) return ROOMS.safe_chai;
+      if (r >= 10 && r <= 12 && c >= 17 && c <= 21) return ROOMS.safe_nocam;
+      return ROOMS.corridor;
+    }
+
+    function gridToWorld(r, c, out) {
+      out.x = (c - COLS * 0.5 + 0.5) * TILE;
+      out.z = (r - ROWS * 0.5 + 0.5) * TILE;
+      return out;
+    }
+    function worldToGrid(x, z, out) {
+      out.c = Math.floor(x / TILE + COLS * 0.5);
+      out.r = Math.floor(z / TILE + ROWS * 0.5);
+      return out;
+    }
+    function isWall(r, c) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+      return MAP[r][c] === '1';
+    }
+    function isSafeCell(r, c) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+      const ch = MAP[r][c];
+      return ch === 'S' || ch === 'Z';
+    }
+    function collidesWall(x, z, rad = 0.52, blocksEnemySafe = false) {
+      const cMin = Math.floor((x - rad) / TILE + COLS * 0.5);
+      const cMax = Math.floor((x + rad) / TILE + COLS * 0.5);
+      const rMin = Math.floor((z - rad) / TILE + ROWS * 0.5);
+      const rMax = Math.floor((z + rad) / TILE + ROWS * 0.5);
+      for (let r = rMin; r <= rMax; r++) {
+        for (let c = cMin; c <= cMax; c++) {
+          if (isWall(r, c)) return true;
+          if (blocksEnemySafe && isSafeCell(r, c)) return true;
+        }
+      }
+      return false;
+    }
+    function hasLOS(x1, z1, x2, z2) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const dist = Math.hypot(dx, dz);
+      const steps = Math.ceil(dist / 0.75);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const c = Math.floor((x1 + dx * t) / TILE + COLS * 0.5);
+        const r = Math.floor((z1 + dz * t) / TILE + ROWS * 0.5);
+        if (isWall(r, c)) return false;
+      }
+      return true;
+    }
+
+    // 2D Grid BFS Pathfinding
+    const bfsVisited = new Int16Array(ROWS * COLS);
+    const bfsParent = new Int16Array(ROWS * COLS);
+    const bfsQueue = new Int16Array(ROWS * COLS);
+    let bfsStamp = 1;
+
+    function getNextStepBFS(sr, sc, tr, tc) {
+      if (sr === tr && sc === tc) return null;
+      bfsStamp++;
+      let head = 0, tail = 0;
+      const startIdx = sr * COLS + sc, targetIdx = tr * COLS + tc;
+      bfsQueue[tail++] = startIdx;
+      bfsVisited[startIdx] = bfsStamp;
+      bfsParent[startIdx] = -1;
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let found = false;
+      while (head < tail) {
+        const curr = bfsQueue[head++];
+        if (curr === targetIdx) { found = true; break; }
+        const cr = (curr / COLS) | 0, cc = curr % COLS;
+        for (let i = 0; i < 4; i++) {
+          const nr = cr + dirs[i][0], nc = cc + dirs[i][1];
+          if (!isWall(nr, nc) && !isSafeCell(nr, nc)) {
+            const nIdx = nr * COLS + nc;
+            if (bfsVisited[nIdx] !== bfsStamp) {
+              bfsVisited[nIdx] = bfsStamp;
+              bfsParent[nIdx] = curr;
+              bfsQueue[tail++] = nIdx;
+            }
+          }
+        }
+      }
+      if (!found) return null;
+      let cur = targetIdx;
+      while (bfsParent[cur] !== startIdx && bfsParent[cur] !== -1) cur = bfsParent[cur];
+      return { r: (cur / COLS) | 0, c: cur % COLS };
+    }
+
+    // =========================================================================
+    // 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR) SYSTEM
+    // =========================================================================
+    const phoneState = {
+      activeChat: 'editor',
+      unreadTotal: 0,
+      eventsSent: {},
+      chats: {
+        editor: {
+          name: 'Chief News Editor', sub: 'TRP Boss · online', avatar: '📺', unread: 0,
+          messages: [],
+          replies: ['On it Boss! 🎥', 'Mitraman is right behind me!! 😱', 'Sending exclusive footage soon!']
+        },
+        group: {
+          name: 'Breaking News Group 🔥', sub: 'Raju, Pinky, Producer', avatar: '🗞️', unread: 0,
+          messages: [],
+          replies: ['Keep the studio live! 🔴', 'Found a Safe Room, chilling ☕', 'Tell Raju to hold the intro!']
+        },
+        mummy: {
+          name: 'Mummy ❤️', sub: 'last seen just now', avatar: '👩‍👦', unread: 0,
+          messages: [],
+          replies: ['Haan Mummy, chai pee liya ☕', 'Bas 3 tapes leke aa raha hoon!', 'Don\'t worry, I have camera flash 📸']
+        },
+        insider: {
+          name: 'Unknown Insider 🕵️', sub: 'encrypted chat', avatar: '🕶️', unread: 0,
+          messages: [],
+          replies: ['Who is this?!', 'Thanks for the tip!', 'Where is the last tape?']
+        }
+      }
+    };
+
+    let phoneToastTimer = null;
+    function pushPhoneMessage(chatId, sender, text, silent = false) {
+      const chat = phoneState.chats[chatId];
+      if (!chat) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      chat.messages.push({ sender, text, time: timeStr, fromMe: false });
+      if (gameState !== 'phone' || phoneState.activeChat !== chatId) {
+        chat.unread++;
+        phoneState.unreadTotal++;
+        updateMsgBadge();
+      }
+      if (!silent) {
+        sound.playWhatsAppPing();
+        const toast = document.getElementById('phone-toast');
+        document.getElementById('phone-toast-sender').textContent = sender;
+        document.getElementById('phone-toast-text').textContent = text;
+        toast.classList.remove('hidden');
+        clearTimeout(phoneToastTimer);
+        phoneToastTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+      }
+      if (gameState === 'phone') renderPhoneUI();
+    }
+
+    function triggerPhoneEvent(key, chatId, sender, text) {
+      if (phoneState.eventsSent[key]) return;
+      phoneState.eventsSent[key] = true;
+      pushPhoneMessage(chatId, sender, text);
+    }
+
+    function updateMsgBadge() {
+      const b = document.getElementById('msg-badge');
+      if (phoneState.unreadTotal > 0) {
+        b.textContent = phoneState.unreadTotal > 9 ? '9+' : phoneState.unreadTotal;
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
+    }
+
+    function renderPhoneUI() {
+      const tabsEl = document.getElementById('phone-chat-tabs');
+      tabsEl.innerHTML = '';
+      Object.keys(phoneState.chats).forEach(id => {
+        const c = phoneState.chats[id];
+        const active = id === phoneState.activeChat;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center gap-1.5 border ${active ? 'bg-emerald-600/30 border-emerald-400 text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-400'}`;
+        btn.innerHTML = `<span>${c.avatar}</span><span>${c.name.split(' ')[0]}</span>${c.unread > 0 ? `<span class="px-1.5 rounded-full bg-red-600 text-white text-[9px]">${c.unread}</span>` : ''}`;
+        btn.onclick = () => {
+          phoneState.activeChat = id;
+          phoneState.unreadTotal = Math.max(0, phoneState.unreadTotal - c.unread);
+          c.unread = 0;
+          updateMsgBadge();
+          renderPhoneUI();
+        };
+        tabsEl.appendChild(btn);
+      });
+
+      const cur = phoneState.chats[phoneState.activeChat];
+      if (cur.unread > 0) {
+        phoneState.unreadTotal = Math.max(0, phoneState.unreadTotal - cur.unread);
+        cur.unread = 0;
+        updateMsgBadge();
+      }
+      document.getElementById('phone-active-name').textContent = cur.name;
+      document.getElementById('phone-active-sub').textContent = cur.sub;
+      document.getElementById('phone-active-avatar').textContent = cur.avatar;
+
+      const msgEl = document.getElementById('phone-messages');
+      msgEl.innerHTML = '';
+      cur.messages.forEach(m => {
+        const wrap = document.createElement('div');
+        wrap.className = `flex flex-col ${m.fromMe ? 'items-end' : 'items-start'}`;
+        wrap.innerHTML = `
+          <div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs shadow ${m.fromMe ? 'bg-emerald-800 text-white rounded-br-sm' : 'bg-zinc-800 text-zinc-100 rounded-bl-sm'}">
+            ${!m.fromMe ? `<div class="text-[10px] font-bold text-amber-400 mb-0.5">${m.sender}</div>` : ''}
+            <div class="leading-snug">${m.text}</div>
+            <div class="text-[9px] text-zinc-300/70 text-right mt-1">${m.time} ${m.fromMe ? '<span class="text-sky-400 font-bold">✓✓</span>' : ''}</div>
+          </div>`;
+        msgEl.appendChild(wrap);
+      });
+      msgEl.scrollTop = msgEl.scrollHeight;
+
+      const repEl = document.getElementById('phone-quick-replies');
+      repEl.innerHTML = '';
+      cur.replies.forEach(txt => {
+        const b = document.createElement('button');
+        b.className = 'px-2.5 py-1.5 rounded-full bg-zinc-800 hover:bg-emerald-700 border border-zinc-700 text-[11px] text-zinc-100 font-semibold transition';
+        b.textContent = txt;
+        b.onclick = () => {
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          cur.messages.push({ sender: 'Arnoob', text: txt, time: timeStr, fromMe: true });
+          sound.playClick();
+          renderPhoneUI();
+        };
+        repEl.appendChild(b);
+      });
+    }
+
+    function resetPhone() {
+      phoneState.unreadTotal = 0;
+      phoneState.eventsSent = {};
+      Object.values(phoneState.chats).forEach(c => { c.messages = []; c.unread = 0; });
+      pushPhoneMessage('editor', 'Chief News Editor', 'Arnoob! Nation wants those 3 Golden Tapes! Grab them from Press Hall, Library & Chai Lounge!', true);
+      pushPhoneMessage('insider', 'Unknown Insider 🕵️', 'SECRET TIP: Hit 📸 SNAP (or Q) when facing Mitraman. He cannot resist posing for a camera — buys you 5 seconds!', true);
+      pushPhoneMessage('mummy', 'Mummy ❤️', 'Beta itni raat ko Tamasha Mahal mein kya kar raha hai? Safe Room mein chai pee lena! ☕', true);
+      pushPhoneMessage('group', 'Cameraman Raju', 'Bhai red carpet par full speed mat bhaagna, Mitraman sun leta hai! 😂', true);
+      updateMsgBadge();
+    }
+
+    // =========================================================================
+    // 6. SCENE, LIGHTS, ROOM ARCHITECTURE & 3D PROPS
+    // =========================================================================
+    let scene, camera, renderer, flashlight, strobeLight;
+    let pendulumMesh = null, recLedMesh = null, globeMesh = null;
+    const candleFlames = [];
+
+    const player = {
+      x: 0, z: 0, y: 1.65,
+      spawnX: 0, spawnZ: 0,
+      yaw: 0, pitch: 0,
+      stamina: 100,
+      flashlightOn: true,
+      snapCooldown: 0,
+      isHidden: false,
+      hiddenWardrobe: null,
+      inSafeRoom: false,
+      currentRoomId: 'corridor',
+      bobTime: 0, stepTimer: 0,
+      tapesCollected: 0, elapsedTime: 0
+    };
+
+    const keys = {};
+    const tapes = [];
+    const wardrobes = [];
+    let exitGate = null;
+    let enemy = null;
+
+    const _tmpW = { x: 0, z: 0 };
+    const _tmpG1 = { r: 0, c: 0 };
+    const _tmpG2 = { r: 0, c: 0 };
+
+    const PATROL_POINTS = [
+      [9, 11], [4, 11], [4, 4], [4, 18], [11, 11], [18, 11], [18, 4], [18, 18], [15, 11]
+    ];
+
+    const SUBTITLES_PATROL = [
+      "Mitron... interview abhi baaki hai!",
+      "Camera idhar ghumaao!",
+      "No unscripted questions allowed!",
+      "Tamasha Mahal se koi nahi bhaag sakta!"
+    ];
+    const SUBTITLES_SAFEROOM = [
+      "Bahar aao Arnoob, bas ek scripted sawaal!",
+      "Chai thandi ho rahi hai, camera on karo!",
+      "Safe room mein chhupna cheating hai mitron!"
+    ];
+    const SUBTITLES_POSING = [
+      "Arey! Left profile se lo, best angle aayega! 📸",
+      "Smile please! Thumbnail viral hona chahiye! ✨",
+      "Ek aur photo beta, abhi jacket set kar raha hoon!",
+      "Camera dekha nahi ki pose ready! Namaste! 🙏"
+    ];
+
+    // DOM Cache
+    const elContainer = document.getElementById('game-container');
+    const elDisclaimer = document.getElementById('screen-disclaimer');
+    const elMenu = document.getElementById('screen-menu');
+    const elHud = document.getElementById('hud');
+    const elPause = document.getElementById('screen-pause');
+    const elPhone = document.getElementById('screen-phone');
+    const elGameOver = document.getElementById('screen-gameover');
+    const elVictory = document.getElementById('screen-victory');
+    const elHowTo = document.getElementById('modal-howto');
+    const elTimer = document.getElementById('hud-timer');
+    const elObjective = document.getElementById('hud-objective');
+    const elRoomName = document.getElementById('hud-room-name');
+    const elRoomDesc = document.getElementById('hud-room-desc');
+    const elStaminaBar = document.getElementById('hud-stamina-bar');
+    const elStaminaPct = document.getElementById('hud-stamina-pct');
+    const elStaminaLabel = document.getElementById('stamina-label');
+    const elHiddenBadge = document.getElementById('hud-hidden-badge');
+    const elSafeBanner = document.getElementById('safe-room-banner');
+    const elPosingBanner = document.getElementById('posing-banner');
+    const elPrompt = document.getElementById('interact-prompt');
+    const elToast = document.getElementById('status-toast');
+    const elDanger = document.getElementById('danger-vignette');
+    const elSafeVignette = document.getElementById('safe-vignette');
+    const elHideOverlay = document.getElementById('hide-overlay');
+    const elScareFlash = document.getElementById('scare-flash');
+    const elCamFlash = document.getElementById('camera-flash-overlay');
+    const elShutterFrame = document.getElementById('shutter-frame');
+    const elSubBox = document.getElementById('subtitle-box');
+    const elSubText = document.getElementById('subtitle-text');
+    const elSignalBars = document.getElementById('signal-bars').children;
+    const elSignalStatus = document.getElementById('signal-status');
+    const elTouchInteract = document.getElementById('touch-interact');
+    const elTouchSnap = document.getElementById('touch-snap');
+    const elSnapLabel = document.getElementById('snap-btn-label');
+    const elSnapBar = document.getElementById('snap-charge-bar');
+    const elTouchFlash = document.getElementById('touch-flash');
+    const elTouchRun = document.getElementById('touch-run');
+    const minimapCtx = document.getElementById('minimap').getContext('2d');
+    const fullMapCtx = document.getElementById('full-map-canvas').getContext('2d');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elToast.classList.add('hidden'), 2400);
+    }
+    let subTimer = null;
+    function showSubtitle(text) {
+      elSubText.textContent = text;
+      elSubBox.classList.remove('hidden');
+      clearTimeout(subTimer);
+      subTimer = setTimeout(() => elSubBox.classList.add('hidden'), 3200);
+    }
+    function formatTime(s) {
+      const m = Math.floor(s / 60), sec = Math.floor(s % 60), ms = Math.floor((s % 1) * 100);
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}:${String(ms).padStart(2, '0')}`;
+    }
+
+    function initThree() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x09070e);
+      scene.fog = new THREE.FogExp2(0x09070e, 0.032);
+
+      // UPRIGHT CAMERA GUARANTEE
+      camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 60);
+      camera.up.set(0, 1, 0);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.set(0, 0, 0, 'YXZ');
+      scene.add(camera);
+
+      renderer = new THREE.WebGLRenderer({ antialias: !isTouchCapable, powerPreference: 'high-performance' });
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      elContainer.appendChild(renderer.domElement);
+
+      // Minimal Dynamic Lights for 60 FPS Android
+      scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
+
+      flashlight = new THREE.SpotLight(0xfff4d6, 2.3, 30, Math.PI / 4.2, 0.55, 1.15);
+      flashlight.position.set(0.15, -0.1, 0);
+      flashlight.target.position.set(0, -0.1, -1);
+      camera.add(flashlight);
+      camera.add(flashlight.target);
+
+      strobeLight = new THREE.PointLight(0xffffff, 0, 22);
+      camera.add(strobeLight);
+
+      buildInstancedMansion();
+      buildRoomDetails();
+      buildMitraman();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function buildInstancedMansion() {
+      const wallMat = new THREE.MeshLambertMaterial({ map: makeWallTex() });
+      const mats = {
+        marble: new THREE.MeshLambertMaterial({ map: makeFloorTex('marble') }),
+        carpet: new THREE.MeshLambertMaterial({ map: makeFloorTex('carpet') }),
+        studio: new THREE.MeshLambertMaterial({ map: makeFloorTex('studio') }),
+        library: new THREE.MeshLambertMaterial({ map: makeFloorTex('library') }),
+        chai: new THREE.MeshLambertMaterial({ map: makeFloorTex('chai') }),
+        banquet: new THREE.MeshLambertMaterial({ map: makeFloorTex('banquet') }),
+        safe: new THREE.MeshLambertMaterial({ map: makeFloorTex('safe') }),
+        ceil: new THREE.MeshLambertMaterial({ color: 0x1d161c }),
+        wood: new THREE.MeshLambertMaterial({ map: makeWoodTex() })
+      };
+
+      const buckets = { wall: [], marble: [], carpet: [], studio: [], library: [], chai: [], banquet: [], safe: [] };
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = MAP[r][c];
+          const x = (c - COLS * 0.5 + 0.5) * TILE;
+          const z = (r - ROWS * 0.5 + 0.5) * TILE;
+
+          if (ch === '1') {
+            buckets.wall.push([x, z]);
+          } else {
+            const room = getRoomByCell(r, c);
+            if (ch === 'S' || ch === 'Z') buckets.safe.push([x, z]);
+            else if (room.id === 'press') buckets.studio.push([x, z]);
+            else if (room.id === 'library') buckets.library.push([x, z]);
+            else if (room.id === 'chai') buckets.chai.push([x, z]);
+            else if (room.id === 'banquet') buckets.banquet.push([x, z]);
+            else {
+              buckets.marble.push([x, z]);
+              if (ch === '2' || ch === 'P' || ch === 'M' || ch === 'E') buckets.carpet.push([x, z]);
+            }
+
+            if (ch === 'P') { player.spawnX = x; player.spawnZ = z; }
+            else if (ch === 'T') createTape(x, z, 1.25);
+            else if (ch === 'W') createWardrobe(x, z, mats.wood, r, c);
+            else if (ch === 'E') createExitGate(x, z);
+          }
+        }
+      }
+
+      const dummy = new THREE.Object3D();
+      const addInst = (geo, mat, arr, y, rotX = 0) => {
+        if (!arr.length) return;
+        const inst = new THREE.InstancedMesh(geo, mat, arr.length);
+        arr.forEach((p, i) => {
+          dummy.position.set(p[0], y, p[1]);
+          dummy.rotation.set(rotX, 0, 0);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+        });
+        scene.add(inst);
+      };
+
+      addInst(new THREE.BoxGeometry(TILE, WALL_H, TILE), wallMat, buckets.wall, WALL_H * 0.5);
+      const fGeo = new THREE.PlaneGeometry(TILE, TILE);
+      addInst(fGeo, mats.marble, buckets.marble, 0, -Math.PI * 0.5);
+      addInst(fGeo, mats.studio, buckets.studio, 0, -Math.PI * 0.5);
+      addInst(fGeo, mats.library, buckets.library, 0, -Math.PI * 0.5);
+      addInst(fGeo, mats.chai, buckets.chai, 0, -Math.PI * 0.5);
+      addInst(fGeo, mats.banquet, buckets.banquet, 0, -Math.PI * 0.5);
+      addInst(fGeo, mats.safe, buckets.safe, 0, -Math.PI * 0.5);
+      addInst(new THREE.PlaneGeometry(TILE * 0.72, TILE), mats.carpet, buckets.carpet, 0.015, -Math.PI * 0.5);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(COLS * TILE, ROWS * TILE), mats.ceil);
+      ceil.rotation.x = Math.PI * 0.5;
+      ceil.position.y = WALL_H;
+      scene.add(ceil);
+    }
+
+    function buildRoomDetails() {
+      const darkWood = new THREE.MeshLambertMaterial({ color: 0x3b2314 });
+      const teakMat = new THREE.MeshLambertMaterial({ color: 0x5c3720 });
+      const goldMat = new THREE.MeshBasicMaterial({ color: 0xd4a13e });
+      const bulbGlow = new THREE.MeshBasicMaterial({ color: 0xffe8a3 });
+      const velvetRed = new THREE.MeshLambertMaterial({ color: 0x7f1d1d });
+      const whiteCloth = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+      const emeraldGlow = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const bookMat = new THREE.MeshLambertMaterial({ map: makeBookshelfTex() });
+      const pos = (r, c) => gridToWorld(r, c, { x: 0, z: 0 });
+
+      // Overhead Room Doorway Signboards
+      const addDoorSign = (r, c, rotY, title, sub, bg, border, fg) => {
+        const p = pos(r, c);
+        const s = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, 0.78),
+          new THREE.MeshBasicMaterial({ map: makeSignTex(title, sub, bg, border, fg), side: THREE.DoubleSide })
+        );
+        s.position.set(p.x, 3.35, p.z);
+        s.rotation.y = rotY;
+        scene.add(s);
+      };
+      addDoorSign(4, 8, Math.PI * 0.5, "PRESS HALL", "LIVE STUDIO", "#1e293b", "#38bdf8", "#bae6fd");
+      addDoorSign(4, 14, -Math.PI * 0.5, "GRAND LIBRARY", "TOP SECRET ARCHIVES", "#451a03", "#f59e0b", "#fde68a");
+      addDoorSign(18, 8, Math.PI * 0.5, "CHAI LOUNGE", "CHAI PE CHARCHA", "#431407", "#fb923c", "#fed7aa");
+      addDoorSign(18, 14, -Math.PI * 0.5, "VIP BANQUET", "ROYAL DINING", "#4c0519", "#eab308", "#fef08a");
+
+      // 1. GRAND CORRIDOR: Hanging Chandeliers + Grandfather Clock
+      [[3, 11], [9, 11], [15, 11], [20, 11]].forEach(([r, c]) => {
+        const p = pos(r, c);
+        const g = new THREE.Group();
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), goldMat); rod.position.y = WALL_H - 0.25;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 6, 12), goldMat); ring.rotation.x = Math.PI * 0.5; ring.position.y = WALL_H - 0.55;
+        g.add(rod, ring);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), bulbGlow);
+          b.position.set(Math.cos(a) * 0.6, WALL_H - 0.48, Math.sin(a) * 0.6);
+          g.add(b);
+        }
+        g.position.set(p.x, 0, p.z);
+        scene.add(g);
+      });
+
+      const clkP = pos(14, 9);
+      const clock = new THREE.Group();
+      const cCase = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.8, 0.6), darkWood); cCase.position.y = 1.4;
+      const cFace = new THREE.Mesh(new THREE.CircleGeometry(0.25, 10), bulbGlow); cFace.position.set(0.41, 2.2, 0); cFace.rotation.y = Math.PI * 0.5;
+      pendulumMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 6), goldMat); pendulumMesh.position.set(0.41, 1.2, 0);
+      clock.add(cCase, cFace, pendulumMesh);
+      clock.position.set(clkP.x - 1.4, 0, clkP.z);
+      scene.add(clock);
+
+      // 2. PRESS BRIEFING HALL (Northwest: r=1..6, c=1..6)
+      const pPod = pos(2, 4);
+      const tvBack = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.6, 2.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTex("BREAKING NEWS — LIVE", "TAMASHA TV STUDIO", "#450a0a", "#ef4444", "#fde047") })
+      );
+      tvBack.position.set(pPod.x, 2.2, pos(1, 4).z - 1.8);
+      scene.add(tvBack);
+
+      const pod = new THREE.Group();
+      const podBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.9), teakMat); podBody.position.y = 0.6;
+      pod.add(podBody);
+      [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
+        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), new THREE.MeshBasicMaterial({ color: 0x111 }));
+        mic.position.set(mx, 1.32, 0.25); mic.rotation.x = -0.35;
+        pod.add(mic);
+      });
+      pod.position.set(pPod.x, 0, pPod.z);
+      scene.add(pod);
+
+      // Press Chairs + Tripod Camera
+      [[4, 2], [4, 5], [5, 2], [5, 5]].forEach(([r, c]) => {
+        const p = pos(r, c);
+        const ch = new THREE.Group();
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.8), velvetRed); seat.position.y = 0.48;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.12), velvetRed); back.position.set(0, 0.8, 0.34);
+        ch.add(seat, back); ch.position.set(p.x, 0, p.z); scene.add(ch);
+      });
+      const camP = pos(5, 4);
+      const tripod = new THREE.Group();
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.4, 1.3, 6), new THREE.MeshLambertMaterial({ color: 0x18181b })); leg.position.y = 0.65;
+      const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.7), new THREE.MeshLambertMaterial({ color: 0x27272a })); camBox.position.y = 1.45;
+      recLedMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); recLedMesh.position.set(0.15, 1.55, -0.36);
+      tripod.add(leg, camBox, recLedMesh); tripod.position.set(camP.x, 0, camP.z); scene.add(tripod);
+
+      // 3. GRAND LIBRARY (Northeast: r=1..6, c=16..21)
+      [[1, 21], [3, 21], [5, 21], [1, 17], [1, 19]].forEach(([r, c]) => {
+        const p = pos(r, c);
+        const isNorth = r === 1 && c < 21;
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(isNorth ? 3.2 : 0.85, 3.4, isNorth ? 0.85 : 3.2), bookMat);
+        shelf.position.set(isNorth ? p.x : p.x + 1.45, 1.7, isNorth ? p.z - 1.45 : p.z);
+        scene.add(shelf);
+      });
+      const deskP = pos(4, 18);
+      const desk = new THREE.Group();
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 1.1), darkWood); dTop.position.y = 0.82;
+      const dBase = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 0.9), teakMat); dBase.position.y = 0.4;
+      const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.18), emeraldGlow); bLamp.position.set(-0.6, 1.02, -0.2);
+      globeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshLambertMaterial({ color: 0x38bdf8 })); globeMesh.position.set(0.6, 1.12, -0.15);
+      const files = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.35), whiteCloth); files.position.set(0, 0.92, 0.15);
+      desk.add(dTop, dBase, bLamp, globeMesh, files); desk.position.set(deskP.x, 0, deskP.z); scene.add(desk);
+
+      // 4. CHAI LOUNGE (Southwest: r=15..21, c=1..6)
+      const stallP = pos(17, 3);
+      const stall = new THREE.Group();
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 1.1), teakMat); counter.position.y = 0.55;
+      const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.34, 8), goldMat); kettle.position.set(-0.6, 1.27, 0);
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.3, 8), bulbGlow); lantern.position.set(0.9, 1.25, 0);
+      const chaiSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.0, 0.8),
+        new THREE.MeshBasicMaterial({ map: makeSignTex("CHAI PE CHARCHA", "FRESH KULHAD CHAI", "#431407", "#f59e0b", "#fde68a"), side: THREE.DoubleSide })
+      );
+      chaiSign.position.set(0, 2.75, 0);
+      stall.add(counter, kettle, lantern, chaiSign);
+      for (let i = 0; i < 4; i++) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.14, 6), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+        cup.position.set(-0.1 + i * 0.2, 1.17, 0.2);
+        stall.add(cup);
+      }
+      stall.position.set(stallP.x, 0, stallP.z);
+      scene.add(stall);
+
+      // Tea Stools
+      [[19, 2], [19, 4], [19, 5]].forEach(([r, c]) => {
+        const p = pos(r, c);
+        const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.55, 8), darkWood);
+        stool.position.set(p.x, 0.275, p.z);
+        scene.add(stool);
+      });
+
+      // 5. VIP BANQUET HALL (Southeast: r=15..21, c=16..21)
+      const banqP = pos(18, 18);
+      const bTable = new THREE.Group();
+      const tCloth = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 6.4), whiteCloth); tCloth.position.y = 0.86;
+      const tBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.82, 5.6), darkWood); tBase.position.y = 0.41;
+      bTable.add(tCloth, tBase);
+      [-2.0, 0, 2.0].forEach(cz => {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.36, 6), goldMat); stick.position.set(0, 1.12, cz);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), bulbGlow); flame.position.set(0, 1.35, cz);
+        candleFlames.push(flame);
+        bTable.add(stick, flame);
+        // Gold plates
+        [-0.7, 0.7].forEach(px => {
+          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.03, 10), goldMat);
+          plate.position.set(px, 0.96, cz);
+          bTable.add(plate);
+        });
+      });
+      bTable.position.set(banqP.x, 0, banqP.z);
+      scene.add(bTable);
+
+      // 6. TWO SAFE ROOMS (Glowing Green Archways & Cozy Interiors)
+      buildSafeRoomDecor(11, 5, 1, '☕ CHAI SAFE ROOM', 'NO CAMERAS ALLOWED');
+      buildSafeRoomDecor(11, 17, -1, '📵 NO-CAMERA ZONE', 'MITRAMAN BLOCKED');
+    }
+
+    function buildSafeRoomDecor(doorR, doorC, dirX, title, sub) {
+      const neonMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const p = gridToWorld(doorR, doorC, { x: 0, z: 0 });
+      const edgeX = p.x + dirX * (TILE * 0.5);
+
+      const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 0.24), neonMat); pillarL.position.set(edgeX, 1.6, p.z - 1.6);
+      const pillarR = pillarL.clone(); pillarR.position.z = p.z + 1.6;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 3.44), neonMat); topBar.position.set(edgeX, 3.15, p.z);
+      scene.add(pillarL, pillarR, topBar);
+
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 0.8),
+        new THREE.MeshBasicMaterial({ map: makeSignTex(title, sub), side: THREE.DoubleSide })
+      );
+      sign.position.set(edgeX + dirX * 0.16, 3.52, p.z);
+      sign.rotation.y = dirX > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      scene.add(sign);
+
+      const propX = p.x - dirX * (TILE * 1.4);
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.55, 0.8, 8), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
+      table.position.set(propX, 0.4, p.z);
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.36, 8), neonMat);
+      lantern.position.set(propX, 0.98, p.z);
+      scene.add(table, lantern);
+    }
+
+    function createTape(x, z, yPos = 1.25) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.36, 0.12), new THREE.MeshBasicMaterial({ color: 0x27272a }));
+      const label = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.13), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); label.position.y = 0.04;
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.46, 2.9, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+      ); beam.position.y = 0.4;
+      group.add(body, label, beam);
+      group.position.set(x, yPos, z);
+      scene.add(group);
+      tapes.push({ mesh: group, x, z, baseY: yPos, collected: false });
+    }
+
+    function createWardrobe(x, z, woodMat, r, c) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.8, 1.0), woodMat);
+      mesh.position.set(x, 1.4, z);
+      let ex = 0, ez = 1.35, faceYaw = 0;
+      if (!isWall(r, c + 1)) { mesh.rotation.y = Math.PI * 0.5; ex = 1.35; ez = 0; faceYaw = -Math.PI * 0.5; }
+      else if (!isWall(r, c - 1)) { mesh.rotation.y = -Math.PI * 0.5; ex = -1.35; ez = 0; faceYaw = Math.PI * 0.5; }
+      else if (!isWall(r - 1, c)) { mesh.rotation.y = Math.PI; ex = 0; ez = -1.35; faceYaw = 0; }
+      else { faceYaw = Math.PI; }
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      strip.position.set(0, 1.45, 0.52);
+      mesh.add(strip);
+      scene.add(mesh);
+      wardrobes.push({ mesh, x, z, exitX: x + ex, exitZ: z + ez, faceYaw });
+    }
+
+    function createExitGate(x, z) {
+      const group = new THREE.Group();
+      const doorMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.4, 0.3), doorMat);
+      door.position.set(x, 1.7, z - 1.6);
+      const signMat = new THREE.MeshBasicMaterial({
+        map: makeSignTex("EXIT LOCKED", "COLLECT 3 TAPES", "#450a0a", "#ef4444", "#fca5a5")
+      });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.75), signMat);
+      sign.position.set(x, 3.5, z - 1.38);
+      group.add(door, sign);
+      scene.add(group);
+      exitGate = { door, doorMat, signMat, x, z, unlocked: false };
+    }
+
+    // =========================================================================
+    // 7. ANIMATED 3D MITRAMAN WITH PHOTO-POSING SPARKLE RING
+    // =========================================================================
+    function buildMitraman() {
+      const root = new THREE.Group();
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      const saffronMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a077 });
+      const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+      const legGeo = new THREE.BoxGeometry(0.24, 0.9, 0.26);
+      const legL = new THREE.Group(); legL.position.set(-0.18, 0.9, 0);
+      const legLM = new THREE.Mesh(legGeo, whiteMat); legLM.position.y = -0.45; legL.add(legLM);
+      const legR = new THREE.Group(); legR.position.set(0.18, 0.9, 0);
+      const legRM = new THREE.Mesh(legGeo, whiteMat); legRM.position.y = -0.45; legR.add(legRM);
+      root.add(legL, legR);
+
+      const body = new THREE.Group(); body.position.y = 0.9; root.add(body);
+      const kurta = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.38), whiteMat); kurta.position.y = 0.48; body.add(kurta);
+      const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.42), saffronMat); jacket.position.y = 0.5; body.add(jacket);
+
+      const armGeo = new THREE.BoxGeometry(0.19, 0.78, 0.19);
+      const armL = new THREE.Group(); armL.position.set(-0.46, 0.86, 0);
+      const armLM = new THREE.Mesh(armGeo, whiteMat); armLM.position.y = -0.35; armL.add(armLM);
+      const armR = new THREE.Group(); armR.position.set(0.46, 0.86, 0);
+      const armRM = new THREE.Mesh(armGeo, whiteMat); armRM.position.y = -0.35; armR.add(armRM);
+
+      const micStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6), darkMat);
+      micStick.position.set(0, -0.7, 0.12); micStick.rotation.x = Math.PI * 0.35;
+      const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), goldMat);
+      micHead.position.set(0, -0.64, 0.26);
+      armR.add(micStick, micHead);
+      body.add(armL, armR);
+
+      const headGroup = new THREE.Group(); headGroup.position.set(0, 1.02, 0); body.add(headGroup);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), skinMat); head.position.y = 0.22; headGroup.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.295, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), whiteMat);
+      hair.position.set(0, 0.25, -0.02); headGroup.add(hair);
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.36, 10), whiteMat);
+      beard.rotation.x = Math.PI; beard.position.set(0, 0.04, 0.1); headGroup.add(beard);
+
+      const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.04), darkMat); rimL.position.set(-0.1, 0.25, 0.26);
+      const rimR = rimL.clone(); rimR.position.x = 0.1;
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.05), eyeMat); eyeL.position.set(-0.1, 0.25, 0.27);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
+      headGroup.add(rimL, rimR, eyeL, eyeR);
+
+      // Golden Sparkle Ring (visible only when POSING for camera!)
+      const sparkleGroup = new THREE.Group();
+      sparkleGroup.position.y = 1.6;
+      sparkleGroup.visible = false;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 6, 16), goldMat);
+      ring.rotation.x = Math.PI * 0.5;
+      sparkleGroup.add(ring);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), goldMat);
+        star.position.set(Math.cos(a) * 0.95, (i % 2 === 0 ? 0.35 : -0.35), Math.sin(a) * 0.95);
+        sparkleGroup.add(star);
+      }
+      root.add(sparkleGroup);
+
+      const glow = new THREE.PointLight(0xff6b2b, 2.3, 16);
+      glow.position.set(0, 1.85, 0.45);
+      root.add(glow);
+      scene.add(root);
+
+      enemy = {
+        root, body, headGroup, legL, legR, armL, armR, eyeMat, glow, sparkleGroup,
+        x: 0, z: 0, yaw: 0,
+        state: 'patrol', wpIdx: 0,
+        targetX: 0, targetZ: 0,
+        chaseTimer: 0, stateTimer: 0, poseTimer: 0,
+        animPhase: 0, stepTimer: 0, hbTimer: 0, subTimer: 3,
+        sawPlayerHide: false
+      };
+    }
+
+    // =========================================================================
+    // 8. CAMERA FLASH STUN ("📸 SNAP" PHOTO POSE MECHANIC)
+    // =========================================================================
+    function triggerCameraSnap() {
+      if (gameState !== 'playing' || player.isHidden) return;
+      if (player.snapCooldown > 0) {
+        showToast(`Camera recharging... ${player.snapCooldown.toFixed(1)}s`);
+        return;
+      }
+
+      player.snapCooldown = 10.0;
+      elCamFlash.style.opacity = '0.92';
+      strobeLight.intensity = 5.5;
+      setTimeout(() => { elCamFlash.style.opacity = '0'; strobeLight.intensity = 0; }, 180);
+
+      // Check if Mitraman is within 15 units, in front of player, and has clear LOS
+      const dx = enemy.x - player.x, dz = enemy.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+      const dot = dist > 0.01 ? (dx * fwdX + dz * fwdZ) / dist : 1;
+
+      if (dist <= 15.5 && dot > 0.5 && hasLOS(player.x, player.z, enemy.x, enemy.z)) {
+        sound.playCameraShutter(true);
+        elShutterFrame.style.opacity = '1';
+        setTimeout(() => { elShutterFrame.style.opacity = '0'; }, 900);
+
+        enemy.state = 'posing';
+        enemy.poseTimer = 5.0;
+        enemy.sparkleGroup.visible = true;
+        showSubtitle(SUBTITLES_POSING[(Math.random() * SUBTITLES_POSING.length) | 0]);
+        showToast('📸 MITRAMAN STUNNED! POSING FOR 5s!');
+        triggerPhoneEvent('first_snap', 'editor', 'Chief News Editor', 'OMG WHAT A SHOT! Front page ready! 🔥 Keep flashing him if he gets close!');
+      } else {
+        sound.playCameraShutter(false);
+        showToast('📸 No target in frame — wait for recharge!');
+      }
+    }
+
+    // =========================================================================
+    // 9. GAMEPLAY LIFECYCLE & INTERACTIONS
+    // =========================================================================
+    function resetGame() {
+      player.x = player.spawnX; player.z = player.spawnZ;
+      player.yaw = 0; player.pitch = 0;
+      player.stamina = 100; player.flashlightOn = true; player.snapCooldown = 0;
+      player.isHidden = false; player.hiddenWardrobe = null;
+      player.inSafeRoom = false; player.currentRoomId = 'corridor';
+      player.tapesCollected = 0; player.elapsedTime = 0;
+
+      camera.up.set(0, 1, 0);
+      camera.rotation.set(0, 0, 0, 'YXZ');
+
+      flashlight.intensity = 2.3;
+      updateFlashUI();
+      elHiddenBadge.classList.add('hidden');
+      elSafeBanner.classList.add('hidden');
+      elPosingBanner.classList.add('hidden');
+      elSafeVignette.style.opacity = '0';
+      elHideOverlay.style.opacity = '0';
+      elDanger.style.opacity = '0';
+      elSubBox.classList.add('hidden');
+
+      tapes.forEach(t => { t.collected = false; t.mesh.visible = true; });
+      exitGate.unlocked = false;
+      exitGate.doorMat.color.setHex(0x991b1b);
+      exitGate.signMat.map = makeSignTex("EXIT LOCKED", "COLLECT 3 TAPES", "#450a0a", "#ef4444", "#fca5a5");
+      exitGate.signMat.needsUpdate = true;
+
+      gridToWorld(9, 11, _tmpW);
+      enemy.x = _tmpW.x; enemy.z = _tmpW.z;
+      enemy.root.position.set(enemy.x, 0, enemy.z);
+      enemy.state = 'patrol'; enemy.wpIdx = 0;
+      enemy.chaseTimer = 0; enemy.stateTimer = 0; enemy.poseTimer = 0;
+      enemy.sparkleGroup.visible = false;
+      enemy.sawPlayerHide = false; enemy.subTimer = 3.0;
+
+      resetPhone();
+      updateRoomHUD(ROOMS.corridor);
+      updateObjectiveUI();
+    }
+
+    function updateRoomHUD(room) {
+      elRoomName.textContent = `${room.icon} ${room.name}`;
+      elRoomDesc.textContent = room.desc;
+    }
+
+    function updateObjectiveUI() {
+      if (player.tapesCollected < 3) {
+        elObjective.textContent = `Tapes: ${player.tapesCollected}/3`;
+        elObjective.className = 'text-[11px] sm:text-xs font-extrabold text-amber-400';
+      } else {
+        elObjective.textContent = 'Escape via Exit Gate!';
+        elObjective.className = 'text-[11px] sm:text-xs font-extrabold text-emerald-400';
+      }
+    }
+
+    function updateFlashUI() {
+      elTouchFlash.className = player.flashlightOn
+        ? 'w-[72px] h-12 rounded-2xl bg-amber-500/30 border-2 border-amber-400 text-amber-300 font-extrabold text-[11px] mono shadow-lg'
+        : 'w-[72px] h-12 rounded-2xl bg-zinc-900/85 border-2 border-zinc-600 text-zinc-400 font-extrabold text-[11px] mono shadow-lg';
+    }
+
+    function setScreen(state) {
+      gameState = state;
+      elDisclaimer.classList.toggle('hidden', state !== 'disclaimer');
+      elMenu.classList.toggle('hidden', state !== 'menu');
+      elHud.classList.toggle('hidden', state !== 'playing' && state !== 'paused' && state !== 'phone');
+      elPause.classList.toggle('hidden', state !== 'paused');
+      elPhone.classList.toggle('hidden', state !== 'phone');
+      elGameOver.classList.toggle('hidden', state !== 'gameover');
+      elVictory.classList.toggle('hidden', state !== 'victory');
+      syncTouchUIButtons();
+      if (state === 'paused') renderPauseMapAndDirectory();
+      if (state === 'phone') { document.getElementById('phone-toast').classList.add('hidden'); renderPhoneUI(); }
+      if (state !== 'playing' && document.pointerLockElement) document.exitPointerLock();
+    }
+
+    function requestLock() {
+      if (touchUIEnabled) return;
+      try { if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock(); } catch (e) {}
+    }
+
+    function startMission() {
+      sound.unlock();
+      resetGame();
+      setScreen('playing');
+      requestLock();
+      setTimeout(() => {
+        if (gameState === 'playing') triggerPhoneEvent('start_tip', 'editor', 'Chief News Editor', 'LIVE ON AIR! Grab 3 Golden Tapes & use 📸 SNAP if Mitraman spots you!');
+      }, 1800);
+    }
+
+    function toggleFlashlight() {
+      if (gameState !== 'playing') return;
+      player.flashlightOn = !player.flashlightOn;
+      flashlight.intensity = player.flashlightOn ? 2.3 : 0;
+      updateFlashUI();
+      sound.playClick();
+    }
+
+    function getInteractable() {
+      if (player.isHidden) return { type: 'exit_wardrobe', label: '[E] Exit Wardrobe', btn: 'EXIT', obj: player.hiddenWardrobe };
+      for (let i = 0; i < tapes.length; i++) {
+        const t = tapes[i];
+        if (!t.collected && Math.hypot(player.x - t.x, player.z - t.z) < 2.5) {
+          return { type: 'tape', label: '[E] Grab Golden Tape', btn: 'GRAB', obj: t };
+        }
+      }
+      for (let i = 0; i < wardrobes.length; i++) {
+        const w = wardrobes[i];
+        if (Math.hypot(player.x - w.x, player.z - w.z) < 2.4) {
+          return { type: 'wardrobe', label: '[E] Hide in Wardrobe', btn: 'HIDE', obj: w };
+        }
+      }
+      if (exitGate && Math.hypot(player.x - exitGate.x, player.z - exitGate.z) < 2.9) {
+        if (exitGate.unlocked) return { type: 'exit_gate', label: '[E] Open Exit Gate', btn: 'ESCAPE', obj: exitGate };
+        return { type: 'locked_gate', label: 'Exit Locked (Need 3 Tapes)', btn: 'LOCKED', obj: exitGate };
+      }
+      return null;
+    }
+
+    function handleInteract() {
+      if (gameState !== 'playing') return;
+      const target = getInteractable();
+      if (!target) return;
+
+      if (target.type === 'tape') {
+        target.obj.collected = true;
+        target.obj.mesh.visible = false;
+        player.tapesCollected++;
+        sound.playTapeChime();
+        updateObjectiveUI();
+        if (player.tapesCollected === 1) {
+          triggerPhoneEvent('tape1', 'group', 'Intern Pinky', '1st Tape secured! 🔥 2 more to go — check the Pause Map if you get lost!');
+          showToast('Golden Tape 1/3 Collected!');
+        } else if (player.tapesCollected === 2) {
+          triggerPhoneEvent('tape2', 'insider', 'Unknown Insider 🕵️', 'Only 1 Tape left! Mitraman is getting angry, keep your 📸 SNAP ready.');
+          showToast('Golden Tape 2/3 Collected!');
+        } else {
+          exitGate.unlocked = true;
+          exitGate.doorMat.color.setHex(0x10b981);
+          exitGate.signMat.map = makeSignTex("EXIT UNLOCKED", "ESCAPE NOW!", "#022c22", "#34d399", "#6ee7b7");
+          exitGate.signMat.needsUpdate = true;
+          triggerPhoneEvent('tape3', 'editor', 'Chief News Editor', 'ALL 3 TAPES!! RUN TO THE NORTH EXIT GATE RIGHT NOW! 🚨');
+          showToast('All 3 Tapes Collected! Exit Gate Unlocked!');
+        }
+      } else if (target.type === 'wardrobe') {
+        player.isHidden = true; player.hiddenWardrobe = target.obj;
+        player.x = target.obj.x; player.z = target.obj.z;
+        player.yaw = target.obj.faceYaw; player.pitch = 0;
+        elHiddenBadge.classList.remove('hidden'); elHideOverlay.style.opacity = '1';
+        sound.playCreak();
+        const d = Math.hypot(enemy.x - player.x, enemy.z - player.z);
+        enemy.sawPlayerHide = (enemy.state === 'chase' && d < 6.0);
+        if (!enemy.sawPlayerHide && enemy.state === 'chase') {
+          enemy.state = 'wardrobe_search'; enemy.targetX = target.obj.exitX; enemy.targetZ = target.obj.exitZ; enemy.stateTimer = 2.6;
+        }
+      } else if (target.type === 'exit_wardrobe') {
+        player.isHidden = false; player.x = player.hiddenWardrobe.exitX; player.z = player.hiddenWardrobe.exitZ;
+        player.hiddenWardrobe = null; enemy.sawPlayerHide = false;
+        elHiddenBadge.classList.add('hidden'); elHideOverlay.style.opacity = '0';
+        sound.playCreak();
+      } else if (target.type === 'exit_gate') {
+        sound.playTapeChime();
+        document.getElementById('victory-time').textContent = formatTime(player.elapsedTime);
+        setScreen('victory');
+      } else if (target.type === 'locked_gate') {
+        showToast('Find all 3 Golden Tapes first!');
+      }
+    }
+
+    function triggerCapture() {
+      sound.playCameraScare();
+      elScareFlash.style.opacity = '1';
+      setTimeout(() => { elScareFlash.style.opacity = '0'; }, 260);
+      setScreen('gameover');
+    }
+
+    // =========================================================================
+    // 10. UPDATE LOOP (UPRIGHT CAMERA, ROOMS, POSING AI, MINIMAP)
+    // =========================================================================
+    let joyX = 0, joyY = 0, touchSprinting = false, lastTime = 0;
+
+    function updatePlayer(dt) {
+      if (player.snapCooldown > 0) player.snapCooldown = Math.max(0, player.snapCooldown - dt);
+      const snapReady = player.snapCooldown <= 0;
+      elSnapBar.style.width = ((1 - player.snapCooldown / 10) * 100) + '%';
+      elSnapLabel.textContent = snapReady ? '📸 SNAP' : `📸 ${Math.ceil(player.snapCooldown)}s`;
+      elTouchSnap.className = snapReady
+        ? 'relative overflow-hidden w-[72px] h-12 rounded-2xl bg-sky-500/35 border-2 border-sky-400 text-sky-100 font-black text-[11px] mono shadow-[0_0_12px_rgba(56,189,248,0.5)] flex flex-col items-center justify-center'
+        : 'relative overflow-hidden w-[72px] h-12 rounded-2xl bg-zinc-900/85 border-2 border-zinc-700 text-zinc-400 font-black text-[11px] mono flex flex-col items-center justify-center';
+
+      worldToGrid(player.x, player.z, _tmpG1);
+      const room = getRoomByCell(_tmpG1.r, _tmpG1.c);
+      if (room.id !== player.currentRoomId) {
+        player.currentRoomId = room.id;
+        updateRoomHUD(room);
+      }
+
+      const nowSafe = isSafeCell(_tmpG1.r, _tmpG1.c);
+      if (nowSafe !== player.inSafeRoom) {
+        player.inSafeRoom = nowSafe;
+        if (nowSafe) {
+          sound.playSafeChime();
+          elSafeBanner.textContent = `🛡️ ${room.name} — MITRAMAN BLOCKED`;
+          elSafeBanner.classList.remove('hidden');
+          elSafeVignette.style.opacity = '1';
+          elStaminaBar.classList.replace('bg-amber-400', 'bg-emerald-400');
+          elStaminaLabel.textContent = 'STAMINA (2.5x)';
+          triggerPhoneEvent('safe_room', 'mummy', 'Mummy ❤️', 'Shabash beta! Safe Room mein thoda aaram kar le aur chai pee le! ☕');
+        } else {
+          elSafeBanner.classList.add('hidden');
+          elSafeVignette.style.opacity = '0';
+          elStaminaBar.classList.replace('bg-emerald-400', 'bg-amber-400');
+          elStaminaLabel.textContent = 'STAMINA';
+        }
+      }
+
+      const regenRate = player.inSafeRoom ? 45 : 18;
+      player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch));
+
+      if (player.isHidden) {
+        player.stamina = Math.min(100, player.stamina + regenRate * dt);
+        camera.position.set(player.x, 1.55, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+        return;
+      }
+
+      const kFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+      const kStr = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+
+      let fwd = kFwd - joyY, str = kStr + joyX;
+      const mag = Math.hypot(fwd, str);
+      const moving = mag > 0.08;
+      const wantsSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprinting) && moving && player.stamina > 2;
+      const speed = wantsSprint ? 6.8 : 3.9;
+
+      if (wantsSprint) player.stamina = Math.max(0, player.stamina - 24 * dt);
+      else player.stamina = Math.min(100, player.stamina + regenRate * dt);
+
+      if (moving) {
+        const scale = mag > 1 ? 1 / mag : 1;
+        fwd *= scale; str *= scale;
+        const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+        const dx = (-sinY * fwd + cosY * str) * speed * dt;
+        const dz = (-cosY * fwd - sinY * str) * speed * dt;
+        if (!collidesWall(player.x + dx, player.z, 0.52, false)) player.x += dx;
+        if (!collidesWall(player.x, player.z + dz, 0.52, false)) player.z += dz;
+
+        player.bobTime += dt * (wantsSprint ? 13 : 8.5);
+        player.stepTimer -= dt;
+        if (player.stepTimer <= 0) {
+          sound.playFootstep(wantsSprint, wantsSprint ? 0.14 : 0.08);
+          player.stepTimer = wantsSprint ? 0.34 : 0.52;
+        }
+      } else {
+        player.bobTime = 0;
+      }
+
+      const bobY = moving ? Math.sin(player.bobTime) * (wantsSprint ? 0.075 : 0.04) : 0;
+      camera.position.set(player.x, player.y + bobY, player.z);
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+    }
+
+    function updateEnemy(dt, now) {
+      const dist = Math.hypot(player.x - enemy.x, player.z - enemy.z);
+
+      // POSING STUN STATE (5 Seconds)
+      if (enemy.state === 'posing') {
+        enemy.poseTimer -= dt;
+        elPosingBanner.textContent = `📸 POSING FOR CAMERAS! ${Math.max(0, enemy.poseTimer).toFixed(1)}s`;
+        elPosingBanner.classList.remove('hidden');
+        elDanger.style.opacity = '0';
+
+        // Face player directly
+        const ang = Math.atan2(player.x - enemy.x, player.z - enemy.z);
+        enemy.yaw = ang;
+        enemy.root.rotation.y = enemy.yaw;
+        enemy.sparkleGroup.visible = true;
+        enemy.sparkleGroup.rotation.y += dt * 4.5;
+        enemy.eyeMat.color.setHex(0x38bdf8);
+        enemy.glow.color.setHex(0xfacc15);
+
+        // Cycle 3 hilarious 3D poses every ~1.6s
+        const poseIdx = Math.floor((5.0 - enemy.poseTimer) / 1.65) % 3;
+        enemy.legL.rotation.x = 0; enemy.legR.rotation.x = 0;
+        if (poseIdx === 0) {
+          // Pose 1: Waving right hand dramatically
+          enemy.armR.rotation.x = -2.4;
+          enemy.armR.rotation.z = Math.sin(now * 0.015) * 0.4;
+          enemy.armL.rotation.x = -0.3; enemy.armL.rotation.z = 0.2;
+          enemy.headGroup.rotation.z = 0.15;
+        } else if (poseIdx === 1) {
+          // Pose 2: Double-arm VIP Victory Pose
+          enemy.armR.rotation.x = -2.6; enemy.armR.rotation.z = -0.45;
+          enemy.armL.rotation.x = -2.6; enemy.armL.rotation.z = 0.45;
+          enemy.headGroup.rotation.z = -0.15;
+        } else {
+          // Pose 3: Pointing at camera & smiling
+          enemy.armR.rotation.x = -1.55; enemy.armR.rotation.z = 0;
+          enemy.armL.rotation.x = -0.8; enemy.armL.rotation.z = 0.3;
+          enemy.headGroup.rotation.z = Math.sin(now * 0.01) * 0.2;
+        }
+
+        if (enemy.poseTimer <= 0) {
+          enemy.sparkleGroup.visible = false;
+          elPosingBanner.classList.add('hidden');
+          enemy.armL.rotation.z = 0; enemy.armR.rotation.z = 0; enemy.headGroup.rotation.z = 0;
+          enemy.state = 'chase';
+          enemy.chaseTimer = 4.5;
+          showSubtitle("Arre photo leke bhaag gaya?! RUK TU!");
+          sound.playChaseSting();
+        }
+        return;
+      }
+
+      elPosingBanner.classList.add('hidden');
+      enemy.sparkleGroup.visible = false;
+
+      const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprinting) && !player.isHidden;
+      const canSee = (!player.isHidden || enemy.sawPlayerHide) && !player.inSafeRoom && hasLOS(enemy.x, enemy.z, player.x, player.z);
+      const detectRange = (player.flashlightOn ? 18 : 11) + (sprinting ? 4 : 0);
+
+      if (player.inSafeRoom && enemy.state === 'chase') {
+        enemy.state = 'safe_room_taunt';
+        enemy.stateTimer = 2.6;
+        showSubtitle(SUBTITLES_SAFEROOM[(Math.random() * SUBTITLES_SAFEROOM.length) | 0]);
+      }
+
+      if (enemy.state !== 'safe_room_taunt') {
+        if (canSee && dist < detectRange) {
+          if (enemy.state !== 'chase') sound.playChaseSting();
+          enemy.state = 'chase'; enemy.chaseTimer = 4.2;
+          enemy.targetX = player.x; enemy.targetZ = player.z;
+        } else if (sprinting && !player.inSafeRoom && dist < 11 && enemy.state === 'patrol') {
+          enemy.state = 'investigate'; enemy.targetX = player.x; enemy.targetZ = player.z; enemy.stateTimer = 2.0;
+        } else if (enemy.state === 'chase') {
+          enemy.chaseTimer -= dt;
+          if (enemy.chaseTimer <= 0 || (player.isHidden && !enemy.sawPlayerHide)) {
+            enemy.state = 'investigate'; enemy.stateTimer = 2.4;
+          }
+        }
+      }
+
+      let goalX = enemy.targetX, goalZ = enemy.targetZ, moveSpeed = 2.75, stationary = null;
+
+      if (enemy.state === 'safe_room_taunt') {
+        stationary = 'taunt';
+        enemy.eyeMat.color.setHex(0xf97316); enemy.glow.color.setHex(0xff6b2b);
+        enemy.stateTimer -= dt;
+        const ang = Math.atan2(player.x - enemy.x, player.z - enemy.z);
+        enemy.yaw += (ang - enemy.yaw) * Math.min(1, dt * 8);
+        enemy.armR.rotation.x = -1.1 + Math.sin(now * 0.014) * 0.45;
+        enemy.legL.rotation.x *= 0.85; enemy.legR.rotation.x *= 0.85;
+        if (enemy.stateTimer <= 0) { enemy.state = 'patrol'; enemy.wpIdx = (enemy.wpIdx + 1) % PATROL_POINTS.length; }
+      } else if (enemy.state === 'chase') {
+        goalX = player.x; goalZ = player.z; moveSpeed = 4.4;
+        enemy.eyeMat.color.setHex(0xff2222); enemy.glow.color.setHex(0xff2a1a);
+      } else if (enemy.state === 'investigate' || enemy.state === 'wardrobe_search') {
+        moveSpeed = 3.1; enemy.eyeMat.color.setHex(0xf97316); enemy.glow.color.setHex(0xff6b2b);
+        if (Math.hypot(goalX - enemy.x, goalZ - enemy.z) < 0.95) {
+          stationary = 'scan'; enemy.stateTimer -= dt;
+          if (enemy.stateTimer <= 0) enemy.state = 'patrol';
+        }
+      } else {
+        const wp = PATROL_POINTS[enemy.wpIdx];
+        gridToWorld(wp[0], wp[1], _tmpW);
+        goalX = _tmpW.x; goalZ = _tmpW.z;
+        enemy.eyeMat.color.setHex(0xfef08a); enemy.glow.color.setHex(0xff7b29);
+        if (Math.hypot(goalX - enemy.x, goalZ - enemy.z) < 0.85) enemy.wpIdx = (enemy.wpIdx + 1) % PATROL_POINTS.length;
+      }
+
+      if (!stationary) {
+        worldToGrid(enemy.x, enemy.z, _tmpG1);
+        worldToGrid(goalX, goalZ, _tmpG2);
+        let stepX = goalX, stepZ = goalZ;
+        if (_tmpG1.r !== _tmpG2.r || _tmpG1.c !== _tmpG2.c) {
+          const nextCell = getNextStepBFS(_tmpG1.r, _tmpG1.c, _tmpG2.r, _tmpG2.c);
+          if (nextCell) { gridToWorld(nextCell.r, nextCell.c, _tmpW); stepX = _tmpW.x; stepZ = _tmpW.z; }
+        }
+        const ang = Math.atan2(stepX - enemy.x, stepZ - enemy.z);
+        const vx = Math.sin(ang) * moveSpeed * dt, vz = Math.cos(ang) * moveSpeed * dt;
+        if (!collidesWall(enemy.x + vx, enemy.z, 0.45, true)) enemy.x += vx;
+        if (!collidesWall(enemy.x, enemy.z + vz, 0.45, true)) enemy.z += vz;
+
+        let diff = ang - enemy.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        enemy.yaw += diff * Math.min(1, dt * 8);
+
+        enemy.animPhase += dt * (enemy.state === 'chase' ? 14 : 8);
+        const swing = Math.sin(enemy.animPhase) * (enemy.state === 'chase' ? 0.8 : 0.5);
+        enemy.legL.rotation.x = swing; enemy.legR.rotation.x = -swing;
+        enemy.armL.rotation.x = -swing * 0.85; enemy.armR.rotation.x = swing * 0.55 - 0.35;
+        enemy.body.position.y = 0.9 + Math.abs(Math.sin(enemy.animPhase)) * 0.08;
+        enemy.headGroup.rotation.y *= 0.9;
+
+        enemy.stepTimer -= dt;
+        if (enemy.stepTimer <= 0 && dist < 20) {
+          sound.playFootstep(enemy.state === 'chase', Math.max(0.02, (1 - dist / 20) * (enemy.state === 'chase' ? 0.28 : 0.16)));
+          enemy.stepTimer = enemy.state === 'chase' ? 0.3 : 0.5;
+        }
+      } else if (stationary === 'scan') {
+        enemy.legL.rotation.x *= 0.85; enemy.legR.rotation.x *= 0.85;
+        enemy.headGroup.rotation.y = Math.sin(now * 0.0045) * 0.85;
+      }
+
+      enemy.root.position.set(enemy.x, 0, enemy.z);
+      enemy.root.rotation.y = enemy.yaw;
+
+      enemy.subTimer -= dt;
+      if (enemy.subTimer <= 0 && dist < 17 && enemy.state !== 'safe_room_taunt') {
+        showSubtitle(SUBTITLES_PATROL[(Math.random() * SUBTITLES_PATROL.length) | 0]);
+        enemy.subTimer = 7 + Math.random() * 5;
+      }
+
+      const proximity = player.inSafeRoom ? 0 : Math.max(0, Math.min(1, 1 - (dist - 2.5) / 18));
+      elDanger.style.opacity = (proximity * (enemy.state === 'chase' ? 0.92 : 0.35)).toFixed(2);
+
+      const barsActive = Math.ceil(Math.max(0, Math.min(1, 1 - (dist - 2.5) / 18)) * 5);
+      for (let i = 0; i < 5; i++) {
+        const hClass = i === 0 ? 'h-1' : i === 1 ? 'h-1.5' : i === 2 ? 'h-2' : i === 3 ? 'h-2.5' : 'h-3';
+        elSignalBars[i].className = `w-1 ${hClass} rounded-sm ${i < barsActive ? (enemy.state === 'chase' ? 'bg-red-500' : 'bg-orange-400') : 'bg-zinc-700'}`;
+      }
+      if (player.inSafeRoom) { elSignalStatus.textContent = 'SAFE'; elSignalStatus.className = 'text-[9px] mono font-bold text-emerald-400'; }
+      else if (enemy.state === 'chase') { elSignalStatus.textContent = 'CHASING!'; elSignalStatus.className = 'text-[9px] mono font-bold text-red-500'; }
+      else if (dist < 14) { elSignalStatus.textContent = 'NEARBY'; elSignalStatus.className = 'text-[9px] mono font-bold text-orange-400'; }
+      else { elSignalStatus.textContent = 'CLEAR'; elSignalStatus.className = 'text-[9px] mono font-bold text-emerald-400'; }
+
+      if (proximity > 0.2) {
+        enemy.hbTimer -= dt;
+        if (enemy.hbTimer <= 0) { sound.playHeartbeat(proximity); enemy.hbTimer = Math.max(0.32, 1.0 - proximity * 0.62); }
+      }
+
+      if (!player.inSafeRoom && dist < 1.35 && (!player.isHidden || enemy.sawPlayerHide)) triggerCapture();
+    }
+
+    // =========================================================================
+    // 11. CORNER MINIMAP & FULL PAUSE BLUEPRINT MAP + ROOM DIRECTORY
+    // =========================================================================
+    function drawMinimap(now) {
+      const ctx = minimapCtx, cell = 5; // 23 * 5 = 115px
+      ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 115, 115);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = MAP[r][c];
+          if (ch === '1') { ctx.fillStyle = '#3f3f46'; ctx.fillRect(c * cell, r * cell, cell, cell); }
+          else if (ch === 'S' || ch === 'Z') { ctx.fillStyle = '#10b981'; ctx.fillRect(c * cell, r * cell, cell, cell); }
+          else if (ch === 'E') { ctx.fillStyle = exitGate.unlocked ? '#34d399' : '#dc2626'; ctx.fillRect(c * cell, r * cell, cell, cell); }
+        }
+      }
+      ctx.fillStyle = '#fbbf24';
+      tapes.forEach(t => {
+        if (!t.collected) {
+          worldToGrid(t.x, t.z, _tmpG1);
+          ctx.beginPath(); ctx.arc((_tmpG1.c + 0.5) * cell, (_tmpG1.r + 0.5) * cell, 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      const dist = Math.hypot(player.x - enemy.x, player.z - enemy.z);
+      if (dist <= 28) {
+        const ex = (enemy.x / TILE + COLS * 0.5) * cell, ez = (enemy.z / TILE + ROWS * 0.5) * cell;
+        ctx.fillStyle = (Math.sin(now * 0.015) > 0) ? '#ef4444' : '#f97316';
+        ctx.beginPath(); ctx.arc(ex, ez, 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+      const px = (player.x / TILE + COLS * 0.5) * cell, pz = (player.z / TILE + ROWS * 0.5) * cell;
+      ctx.save(); ctx.translate(px, pz); ctx.rotate(-player.yaw);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(2.8, 2.8); ctx.lineTo(-2.8, 2.8); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function renderPauseMapAndDirectory() {
+      const ctx = fullMapCtx, cell = 20; // 23 * 20 = 460px
+      ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 460, 460);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = MAP[r][c];
+          if (ch === '1') {
+            ctx.fillStyle = '#27272a'; ctx.fillRect(c * cell, r * cell, cell, cell);
+          } else {
+            const room = getRoomByCell(r, c);
+            ctx.fillStyle = ch === 'E' ? (exitGate.unlocked ? '#10b981' : '#dc2626') : room.mapColor;
+            ctx.fillRect(c * cell, r * cell, cell, cell);
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+            ctx.strokeRect(c * cell, r * cell, cell, cell);
+          }
+        }
+      }
+
+      // Wardrobes
+      wardrobes.forEach(w => {
+        worldToGrid(w.x, w.z, _tmpG1);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(_tmpG1.c * cell + 3, _tmpG1.r * cell + 3, cell - 6, cell - 6);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(_tmpG1.c * cell + 3, _tmpG1.r * cell + 3, cell - 6, cell - 6);
+      });
+
+      // Tapes
+      tapes.forEach(t => {
+        if (!t.collected) {
+          worldToGrid(t.x, t.z, _tmpG1);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc((_tmpG1.c + 0.5) * cell, (_tmpG1.r + 0.5) * cell, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      });
+
+      // Room Labels printed directly on blueprint
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EXIT GATE', 11.5 * cell, 0.8 * cell);
+      ctx.fillText('PRESS HALL', 4 * cell, 4 * cell);
+      ctx.fillText('LIBRARY', 18.5 * cell, 4 * cell);
+      ctx.fillText('SAFE (S)', 3.5 * cell, 11.7 * cell);
+      ctx.fillText('SAFE (S)', 19.5 * cell, 11.7 * cell);
+      ctx.fillText('CHAI LOUNGE', 4 * cell, 18.5 * cell);
+      ctx.fillText('VIP BANQUET', 18.5 * cell, 18.5 * cell);
+      ctx.fillText('CORRIDOR', 11.5 * cell, 14 * cell);
+
+      // Mitraman Marker
+      const ex = (enemy.x / TILE + COLS * 0.5) * cell, ez = (enemy.z / TILE + ROWS * 0.5) * cell;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(ex, ez, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Player Marker + View Cone
+      const px = (player.x / TILE + COLS * 0.5) * cell, pz = (player.z / TILE + ROWS * 0.5) * cell;
+      ctx.save(); ctx.translate(px, pz); ctx.rotate(-player.yaw);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 34, -Math.PI * 0.72, -Math.PI * 0.28); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Room Directory List
+      const dirEl = document.getElementById('room-directory-list');
+      dirEl.innerHTML = '';
+      Object.values(ROOMS).forEach(r => {
+        const isHere = r.id === player.currentRoomId;
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border text-xs ${isHere ? 'bg-amber-500/15 border-amber-400' : 'bg-zinc-900/70 border-zinc-800'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-black text-white">${r.icon} ${r.name}</span>
+            ${isHere ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-black text-[9px] font-black mono">YOU ARE HERE</span>' : ''}
+          </div>
+          <p class="text-[11px] text-zinc-300 mt-1 leading-snug">${r.desc}</p>
+          <p class="text-[10px] text-emerald-300/90 mt-1 mono">${r.tactical}</p>
+        `;
+        dirEl.appendChild(card);
+      });
+    }
+
+    function animate(now = 0) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      for (let i = 0; i < tapes.length; i++) {
+        const t = tapes[i];
+        if (!t.collected) { t.mesh.rotation.y += dt * 1.8; t.mesh.position.y = t.baseY + Math.sin(now * 0.004 + i) * 0.08; }
+      }
+      if (pendulumMesh) pendulumMesh.rotation.z = Math.sin(now * 0.003) * 0.25;
+      if (recLedMesh) recLedMesh.visible = Math.floor(now / 500) % 2 === 0;
+      if (globeMesh) globeMesh.rotation.y += dt * 0.8;
+      for (let i = 0; i < candleFlames.length; i++) candleFlames[i].scale.setScalar(0.85 + Math.sin(now * 0.018 + i * 2) * 0.18);
+
+      if (gameState === 'playing') {
+        player.elapsedTime += dt;
+        elTimer.textContent = formatTime(player.elapsedTime);
+        updatePlayer(dt);
+        updateEnemy(dt, now);
+        drawMinimap(now);
+
+        const pct = Math.round(player.stamina);
+        elStaminaBar.style.width = pct + '%';
+        elStaminaPct.textContent = pct + '%';
+
+        const inter = getInteractable();
+        if (inter) {
+          elPrompt.textContent = inter.label; elPrompt.classList.remove('hidden');
+          elTouchInteract.textContent = inter.btn;
+          elTouchInteract.className = 'min-w-[84px] h-12 px-3 rounded-2xl bg-amber-500 border-2 border-white text-black font-black text-[11px] mono tracking-wide shadow-[0_0_16px_rgba(245,158,11,0.75)] transition';
+        } else {
+          elPrompt.classList.add('hidden');
+          elTouchInteract.textContent = 'USE';
+          elTouchInteract.className = 'min-w-[84px] h-12 px-3 rounded-2xl bg-zinc-900/85 border-2 border-zinc-600 text-zinc-400 font-black text-[11px] mono tracking-wide shadow-lg transition';
+        }
+      } else if (gameState === 'menu' || gameState === 'disclaimer') {
+        const t = now * 0.00025;
+        camera.position.set(Math.sin(t) * 4, 2.0, 26 + Math.cos(t) * 4);
+        camera.rotation.set(-0.06, Math.sin(t) * 0.3, 0, 'YXZ');
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 12. MULTI-TOUCH JOYSTICK, LOOK DRAG & KEYBOARD/MOUSE CONTROLS
+    // =========================================================================
+    const joyBase = document.getElementById('joy-base');
+    const joyKnob = document.getElementById('joy-knob');
+    let joyTouchId = null, joyMouseActive = false, lookTouchId = null, lookLastX = 0, lookLastY = 0;
+
+    function updateJoystickCoords(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5, cy = rect.top + rect.height * 0.5;
+      const maxR = rect.width * 0.42;
+      let dx = clientX - cx, dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyX = dx / maxR; joyY = dy / maxR;
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    }
+    function releaseJoystick() {
+      joyTouchId = null; joyMouseActive = false; joyX = 0; joyY = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+
+    joyBase.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (joyTouchId !== null) return;
+      const t = e.changedTouches[0]; joyTouchId = t.identifier;
+      updateJoystickCoords(t.clientX, t.clientY);
+    }, { passive: false });
+    joyBase.addEventListener('touchmove', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === joyTouchId) updateJoystickCoords(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+    }, { passive: false });
+    const endJoyTouch = (e) => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === joyTouchId) releaseJoystick(); };
+    joyBase.addEventListener('touchend', endJoyTouch);
+    joyBase.addEventListener('touchcancel', endJoyTouch);
+
+    joyBase.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); joyMouseActive = true; updateJoystickCoords(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { if (joyMouseActive) updateJoystickCoords(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { if (joyMouseActive) releaseJoystick(); });
+
+    elContainer.addEventListener('touchstart', (e) => {
+      if (gameState !== 'playing') return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (lookTouchId === null && t.identifier !== joyTouchId) {
+          lookTouchId = t.identifier; lookLastX = t.clientX; lookLastY = t.clientY; break;
+        }
+      }
+    }, { passive: true });
+    elContainer.addEventListener('touchmove', (e) => {
+      if (gameState !== 'playing' || lookTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === lookTouchId) {
+          player.yaw -= (t.clientX - lookLastX) * 0.0052;
+          player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - (t.clientY - lookLastY) * 0.0052));
+          lookLastX = t.clientX; lookLastY = t.clientY;
+        }
+      }
+    }, { passive: true });
+    const endLookTouch = (e) => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === lookTouchId) lookTouchId = null; };
+    elContainer.addEventListener('touchend', endLookTouch);
+    elContainer.addEventListener('touchcancel', endLookTouch);
+
+    elTouchInteract.addEventListener('touchstart', (e) => { e.preventDefault(); handleInteract(); }, { passive: false });
+    elTouchInteract.addEventListener('click', handleInteract);
+    elTouchSnap.addEventListener('touchstart', (e) => { e.preventDefault(); triggerCameraSnap(); }, { passive: false });
+    elTouchSnap.addEventListener('click', triggerCameraSnap);
+    elTouchFlash.addEventListener('touchstart', (e) => { e.preventDefault(); toggleFlashlight(); }, { passive: false });
+    elTouchFlash.addEventListener('click', toggleFlashlight);
+
+    function setTouchSprint(active) {
+      touchSprinting = active;
+      elTouchRun.className = active
+        ? 'w-[84px] h-12 rounded-2xl bg-amber-500 border-2 border-white text-black font-extrabold text-[11px] mono shadow-lg'
+        : 'w-[84px] h-12 rounded-2xl bg-zinc-900/85 border-2 border-white/30 text-white font-extrabold text-[11px] mono shadow-lg';
+    }
+    elTouchRun.addEventListener('touchstart', (e) => { e.preventDefault(); setTouchSprint(true); }, { passive: false });
+    elTouchRun.addEventListener('touchend', (e) => { e.preventDefault(); setTouchSprint(false); }, { passive: false });
+    elTouchRun.addEventListener('touchcancel', () => setTouchSprint(false));
+    elTouchRun.addEventListener('click', () => setTouchSprint(!touchSprinting));
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (gameState === 'playing') {
+        if (e.code === 'KeyF') toggleFlashlight();
+        if (e.code === 'KeyE') handleInteract();
+        if (e.code === 'KeyQ') triggerCameraSnap();
+        if (e.code === 'KeyM') setScreen('phone');
+        if (e.code === 'Escape') setScreen('paused');
+      } else if ((gameState === 'paused' || gameState === 'phone') && (e.code === 'Escape' || e.code === 'KeyM')) {
+        setScreen('playing'); requestLock();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let mouseDown = false;
+    window.addEventListener('mousemove', (e) => {
+      if (gameState !== 'playing' || joyMouseActive) return;
+      if (document.pointerLockElement === renderer.domElement || mouseDown) {
+        player.yaw -= e.movementX * 0.0024;
+        player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - e.movementY * 0.0024));
+      }
+    });
+    elContainer.addEventListener('mousedown', (e) => {
+      if (gameState !== 'playing') return;
+      if (e.button === 2) { triggerCameraSnap(); return; }
+      mouseDown = true;
+      if (document.pointerLockElement !== renderer.domElement) requestLock();
+    });
+    elContainer.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('mouseup', () => { mouseDown = false; });
+
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement !== renderer.domElement && gameState === 'playing' && !touchUIEnabled) setScreen('paused');
+    });
+
+    // =========================================================================
+    // 13. UI BUTTON WIRING
+    // =========================================================================
+    document.getElementById('btn-disclaimer-continue').addEventListener('click', () => { sound.unlock(); setScreen('menu'); });
+    document.getElementById('btn-play').addEventListener('click', startMission);
+    document.getElementById('btn-howto').addEventListener('click', () => elHowTo.classList.remove('hidden'));
+    document.getElementById('btn-howto-close').addEventListener('click', () => elHowTo.classList.add('hidden'));
+    document.getElementById('btn-howto-ok').addEventListener('click', () => elHowTo.classList.add('hidden'));
+
+    function toggleMute() {
+      sound.unlock(); sound.setMuted(!sound.muted);
+      const txt = sound.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
+      document.getElementById('btn-menu-mute').textContent = txt;
+      document.getElementById('btn-pause-mute').textContent = txt;
+    }
+    document.getElementById('btn-menu-mute').addEventListener('click', toggleMute);
+    document.getElementById('btn-pause-mute').addEventListener('click', toggleMute);
+
+    function toggleTouchUI() { touchUIEnabled = !touchUIEnabled; syncTouchUIButtons(); }
+    document.getElementById('btn-menu-touch').addEventListener('click', toggleTouchUI);
+    document.getElementById('btn-pause-touch').addEventListener('click', toggleTouchUI);
+
+    const bSlider = document.getElementById('brightness-slider');
+    const bVal = document.getElementById('brightness-val');
+    elContainer.style.filter = 'brightness(115%)';
+    bSlider.addEventListener('input', () => {
+      bVal.textContent = bSlider.value + '%';
+      elContainer.style.filter = `brightness(${bSlider.value}%)`;
+    });
+
+    document.getElementById('btn-hud-fs').addEventListener('click', () => {
+      try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (e) {}
+    });
+    document.getElementById('btn-hud-pause').addEventListener('click', () => setScreen('paused'));
+    document.getElementById('btn-resume-top').addEventListener('click', () => { setScreen('playing'); requestLock(); });
+    document.getElementById('btn-pause-menu').addEventListener('click', () => setScreen('menu'));
+
+    // Pause Tabs
+    const tabMap = document.getElementById('tab-map'), tabSet = document.getElementById('tab-settings');
+    const panelMap = document.getElementById('pause-panel-map'), panelSet = document.getElementById('pause-panel-settings');
+    tabMap.addEventListener('click', () => {
+      tabMap.className = 'flex-1 py-2.5 text-amber-400 border-b-2 border-amber-400 bg-amber-500/10';
+      tabSet.className = 'flex-1 py-2.5 text-zinc-400 hover:text-white border-b-2 border-transparent';
+      panelMap.classList.remove('hidden'); panelSet.classList.add('hidden');
+      renderPauseMapAndDirectory();
+    });
+    tabSet.addEventListener('click', () => {
+      tabSet.className = 'flex-1 py-2.5 text-amber-400 border-b-2 border-amber-400 bg-amber-500/10';
+      tabMap.className = 'flex-1 py-2.5 text-zinc-400 hover:text-white border-b-2 border-transparent';
+      panelSet.classList.remove('hidden'); panelMap.classList.add('hidden');
+    });
+
+    // Phone Buttons
+    document.getElementById('btn-hud-msg').addEventListener('click', () => setScreen('phone'));
+    document.getElementById('phone-toast').addEventListener('click', () => setScreen('phone'));
+    document.getElementById('btn-phone-close').addEventListener('click', () => { setScreen('playing'); requestLock(); });
+
+    document.getElementById('btn-retry').addEventListener('click', startMission);
+    document.getElementById('btn-gameover-menu').addEventListener('click', () => setScreen('menu'));
+    document.getElementById('btn-play-again').addEventListener('click', startMission);
+    document.getElementById('btn-victory-menu').addEventListener('click', () => setScreen('menu'));
+
+    window.onload = function () {
+      syncTouchUIButtons();
+      initThree();
+      animate();
+    };
+  </script>
+</body>
+</html>
