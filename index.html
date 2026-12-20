@@ -1,8 +1,13 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>MANN KI RAAT — Tamasha Mahal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -212,10 +217,13 @@
         <button id="btn-howto" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm">
           How to Play
         </button>
+        <button id="btn-menu-voices" class="py-2.5 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/60 text-amber-300 font-bold text-xs sm:text-sm">
+          🎙️ Voices
+        </button>
         <button id="btn-menu-mute" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm">
           🔊 Audio: ON
         </button>
-        <button id="btn-menu-touch" class="col-span-2 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm">
+        <button id="btn-menu-touch" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm">
           🕹️ Touch UI: ON
         </button>
       </div>
@@ -244,6 +252,41 @@
         <li><strong class="text-amber-300">🗺️ Tactical Map &amp; 📱 Phone:</strong> Tap <strong>Pause</strong> for the full blueprint map &amp; room guide, or tap <strong>📱 MSG</strong> (<span class="mono bg-zinc-800 px-1 rounded">M</span>) for WhatsApp &amp; Editor tips!</li>
       </ul>
       <button id="btn-howto-ok" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- VOICE PACK MANAGER MODAL (GitHub audio/ + Local File Tester) -->
+  <div id="modal-voices" class="hidden fixed inset-0 z-[1160] bg-black/88 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="max-w-lg w-full max-h-[90vh] bg-zinc-950 border border-amber-500/40 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/70">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-amber-400">🎙️ MITRAMAN VOICE PACK</h2>
+          <p class="text-[10px] sm:text-xs text-zinc-400 mono">GitHub <span class="text-emerald-400">audio/</span> folder + Local MP3/M4A Tester</p>
+        </div>
+        <button id="btn-voices-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-4 scroll-touch flex-1 space-y-3">
+        <!-- Master Voice Volume Slider -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between items-center text-xs mono text-zinc-300">
+            <span>VOICE VOLUME</span>
+            <span id="voice-vol-val" class="text-amber-400 font-bold">100%</span>
+          </div>
+          <input id="voice-vol-slider" type="range" min="0" max="100" value="100" class="w-full" />
+        </div>
+
+        <div class="text-[11px] text-zinc-400 leading-snug bg-zinc-900/50 border border-zinc-800 rounded-xl p-2.5">
+          Upload your clips into an <span class="mono text-emerald-400">audio/</span> folder next to <span class="mono text-white">index.html</span> on GitHub Pages, or tap <strong class="text-amber-300">Pick File</strong> below to test downloaded <span class="mono">.mp3/.m4a</span> clips right now!
+        </div>
+
+        <!-- Dynamic Voice Slots Container -->
+        <div id="voice-slots-list" class="space-y-2"></div>
+      </div>
+
+      <div class="p-3 border-t border-zinc-800 bg-zinc-900/60">
+        <button id="btn-voices-done" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-sm">DONE</button>
+      </div>
     </div>
   </div>
 
@@ -458,8 +501,9 @@
 
         <!-- TAB 2: CONTROLS & SETTINGS -->
         <div id="pause-panel-settings" class="hidden space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button id="btn-pause-mute" class="py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs">🔊 Audio: ON</button>
+            <button id="btn-pause-voices" class="py-3 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-300 font-bold text-xs">🎙️ Voices</button>
             <button id="btn-pause-touch" class="py-3 rounded-xl bg-zinc-900 border border-amber-500/50 text-amber-300 font-bold text-xs">🕹️ Touch UI: ON</button>
           </div>
           <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3.5 text-xs text-zinc-300 space-y-1.5">
@@ -533,6 +577,10 @@
       <p class="text-sm text-zinc-300">
         You escaped Tamasha Mahal with all 3 Tapes in <span id="victory-time" class="mono text-amber-400 font-bold">00:00:00</span>!
       </p>
+      <div class="grid grid-cols-2 gap-2 text-xs mono bg-zinc-900/80 border border-zinc-800 rounded-xl p-3">
+        <div><span class="text-zinc-400">TAPES:</span> <span class="text-amber-400 font-bold">3/3</span></div>
+        <div><span class="text-zinc-400">PHOTOS:</span> <span id="victory-photos" class="text-sky-400 font-bold">0</span></div>
+      </div>
       <div class="flex gap-3 pt-2">
         <button id="btn-play-again" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold">PLAY AGAIN</button>
         <button id="btn-victory-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">MENU</button>
@@ -541,6 +589,57 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. CUSTOM MITRAMAN VOICE CONFIG (Edit filenames here for GitHub Pages)
+    // =========================================================================
+    const VOICE_CONFIG = {
+      patrol: {
+        label: 'Patrol / Shloka',
+        priority: 1,
+        cooldown: 8.0,
+        spatial: true,
+        expectedPath: 'audio/patrol1.mp3',
+        files: ['audio/patrol1.mp3', 'audio/patrol2.mp3', 'audio/shloka.mp3'],
+        subtitle: 'Angena gatram, nayanena vaktram, nyayena rajyam, lavanena bhojyam...'
+      },
+      chase: {
+        label: 'Spotting / Chase',
+        priority: 2,
+        cooldown: 6.0,
+        spatial: true,
+        expectedPath: 'audio/chase1.mp3',
+        files: ['audio/chase1.mp3', 'audio/chase2.mp3'],
+        subtitle: 'Mitron... camera idhar ghumaao! Ruk tu!'
+      },
+      giveup: {
+        label: 'Safe Room / Give Up',
+        priority: 3,
+        cooldown: 5.0,
+        spatial: true,
+        expectedPath: 'audio/giveup1.mp3',
+        files: ['audio/giveup1.mp3', 'audio/saferoom1.mp3'],
+        subtitle: 'Zyada se zyada ye mera kya kar lenge bhai? Hum to fakeer aadmi hain, jhola leke chal padenge ji!'
+      },
+      pose: {
+        label: 'Camera Flash Pose',
+        priority: 4,
+        cooldown: 1.5,
+        spatial: false,
+        expectedPath: 'audio/pose1.mp3',
+        files: ['audio/pose1.mp3', 'audio/patrol1.mp3'],
+        subtitle: 'Arre angle sahi rakho bhai! Left profile best hai, ek aur click! 📸'
+      },
+      caught: {
+        label: 'Jumpscare Catch',
+        priority: 5,
+        cooldown: 1.0,
+        spatial: false,
+        expectedPath: 'audio/caught1.mp3',
+        files: ['audio/caught1.mp3', 'audio/caught.mp3'],
+        subtitle: 'Interview cancelled mitron! Camera idhar laao!'
+      }
+    };
+
     // =========================================================================
     // 1. TOUCH UI & DEVICE DETECTION
     // =========================================================================
@@ -691,6 +790,183 @@
       }
     }
     const sound = new SoundEngine();
+
+    // =========================================================================
+    // 2B. MITRAMAN VOICE ENGINE (3D Distance Volume, Priority & Local Tester)
+    // =========================================================================
+    class MitramanVoiceEngine {
+      constructor() {
+        this.audioEl = new Audio();
+        this.audioEl.preload = 'auto';
+        this.masterVol = 1.0;
+        this.unlocked = false;
+        this.activeCategory = null;
+        this.activePriority = 0;
+        this.isPlaying = false;
+        this.lastPlayed = {};
+        this.available = {}; // category -> array of verified URLs
+        this.localOverrides = {}; // category -> blob URL from file picker
+
+        Object.keys(VOICE_CONFIG).forEach(cat => {
+          this.available[cat] = [];
+          this.lastPlayed[cat] = -99;
+        });
+
+        this.audioEl.addEventListener('ended', () => {
+          this.isPlaying = false;
+          this.activeCategory = null;
+          this.activePriority = 0;
+        });
+        this.audioEl.addEventListener('error', () => {
+          this.isPlaying = false;
+          this.activeCategory = null;
+          this.activePriority = 0;
+        });
+
+        this.probeAll();
+      }
+
+      unlock() {
+        if (this.unlocked) return;
+        this.unlocked = true;
+        try {
+          // Prime HTMLAudioElement on Android Chrome during user gesture
+          this.audioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+          this.audioEl.volume = 0;
+          const p = this.audioEl.play();
+          if (p && p.then) p.then(() => { this.audioEl.pause(); this.audioEl.currentTime = 0; }).catch(() => {});
+        } catch (e) {}
+      }
+
+      probeAll() {
+        Object.entries(VOICE_CONFIG).forEach(([cat, cfg]) => {
+          cfg.files.forEach(url => {
+            fetch(url, { method: 'HEAD' }).then(res => {
+              if (res.ok && !this.available[cat].includes(url)) {
+                this.available[cat].push(url);
+                if (!document.getElementById('modal-voices').classList.contains('hidden')) renderVoiceModal();
+              }
+            }).catch(() => {});
+          });
+        });
+      }
+
+      setLocalFile(cat, file) {
+        if (!file) return;
+        if (this.localOverrides[cat]) URL.revokeObjectURL(this.localOverrides[cat]);
+        this.localOverrides[cat] = URL.createObjectURL(file);
+        renderVoiceModal();
+      }
+
+      getClips(cat) {
+        if (this.localOverrides[cat]) return [this.localOverrides[cat]];
+        return this.available[cat] || [];
+      }
+
+      computeVolume(cat, dist) {
+        if (sound.muted || this.masterVol <= 0) return 0;
+        const cfg = VOICE_CONFIG[cat];
+        if (!cfg || !cfg.spatial) return this.masterVol;
+        if (dist <= 4) return this.masterVol;
+        if (dist >= 24) return 0.12 * this.masterVol;
+        const t = (dist - 4) / 20;
+        return (1 - t * 0.88) * this.masterVol;
+      }
+
+      updateSpatialVolume(dist) {
+        if (!this.isPlaying || !this.activeCategory) return;
+        this.audioEl.volume = Math.max(0, Math.min(1, this.computeVolume(this.activeCategory, dist)));
+      }
+
+      play(cat, dist = 0, forceTest = false) {
+        const cfg = VOICE_CONFIG[cat];
+        if (!cfg) return false;
+        const now = performance.now() / 1000;
+
+        if (!forceTest) {
+          if (this.isPlaying && cfg.priority <= this.activePriority) return false;
+          if (now - (this.lastPlayed[cat] || -99) < cfg.cooldown) return false;
+        }
+
+        const clips = this.getClips(cat);
+        if (!clips.length) return false;
+
+        const chosen = clips[(Math.random() * clips.length) | 0];
+        this.lastPlayed[cat] = now;
+        this.activeCategory = cat;
+        this.activePriority = cfg.priority;
+        this.isPlaying = true;
+
+        try {
+          this.audioEl.pause();
+          this.audioEl.src = chosen;
+          this.audioEl.currentTime = 0;
+          this.audioEl.volume = Math.max(0, Math.min(1, forceTest ? this.masterVol : this.computeVolume(cat, dist)));
+          const p = this.audioEl.play();
+          if (p && p.catch) p.catch(() => { this.isPlaying = false; });
+        } catch (e) {
+          this.isPlaying = false;
+          return false;
+        }
+        return true;
+      }
+
+      stop() {
+        try { this.audioEl.pause(); this.audioEl.currentTime = 0; } catch (e) {}
+        this.isPlaying = false;
+        this.activeCategory = null;
+        this.activePriority = 0;
+      }
+    }
+    const voiceEngine = new MitramanVoiceEngine();
+
+    function renderVoiceModal() {
+      const list = document.getElementById('voice-slots-list');
+      list.innerHTML = '';
+      Object.entries(VOICE_CONFIG).forEach(([cat, cfg]) => {
+        const hasLocal = !!voiceEngine.localOverrides[cat];
+        const hasServer = voiceEngine.available[cat].length > 0;
+        const loaded = hasLocal || hasServer;
+        const badge = hasLocal
+          ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-bold mono">LOCAL TEST</span>'
+          : (hasServer
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono">LOADED</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 text-[10px] font-bold mono">OPTIONAL / FALLBACK</span>');
+
+        const row = document.createElement('div');
+        row.className = 'bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 flex flex-col gap-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-black text-white">${cfg.label}</div>
+              <div class="text-[10px] mono text-zinc-400">${cfg.expectedPath}</div>
+            </div>
+            ${badge}
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-test="${cat}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold mono ${loaded ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}" ${loaded ? '' : 'disabled'}>▶ Test</button>
+            <label class="flex-1 text-center px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 text-[11px] font-bold cursor-pointer">
+              📁 Pick File (.mp3/.m4a)
+              <input type="file" accept="audio/*" data-pick="${cat}" class="hidden" />
+            </label>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('[data-test]').forEach(btn => {
+        btn.onclick = () => {
+          sound.unlock();
+          voiceEngine.unlock();
+          voiceEngine.play(btn.dataset.test, 0, true);
+        };
+      });
+      list.querySelectorAll('[data-pick]').forEach(inp => {
+        inp.onchange = (e) => {
+          if (e.target.files && e.target.files[0]) voiceEngine.setLocalFile(inp.dataset.pick, e.target.files[0]);
+        };
+      });
+    }
 
     // =========================================================================
     // 3. PROCEDURAL CANVAS TEXTURES (Distinct Floor & Wall Styles per Room)
@@ -1103,7 +1379,7 @@
     // =========================================================================
     // 6. SCENE, LIGHTS, ROOM ARCHITECTURE & 3D PROPS
     // =========================================================================
-    let scene, camera, renderer, flashlight, strobeLight;
+    let scene, camera, renderer, flashlight;
     let pendulumMesh = null, recLedMesh = null, globeMesh = null;
     const candleFlames = [];
 
@@ -1119,7 +1395,7 @@
       inSafeRoom: false,
       currentRoomId: 'corridor',
       bobTime: 0, stepTimer: 0,
-      tapesCollected: 0, elapsedTime: 0
+      tapesCollected: 0, photosSnapped: 0, elapsedTime: 0
     };
 
     const keys = {};
@@ -1234,15 +1510,15 @@
 
       // Minimal Dynamic Lights for 60 FPS Android
       scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
+      // Strictly 3 Dynamic Lights total for 60 FPS Android:
+      // 1) Ambient/Hemisphere, 2) Player Flashlight, 3) Mitraman's Saffron PointLight
+      scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
 
       flashlight = new THREE.SpotLight(0xfff4d6, 2.3, 30, Math.PI / 4.2, 0.55, 1.15);
       flashlight.position.set(0.15, -0.1, 0);
       flashlight.target.position.set(0, -0.1, -1);
       camera.add(flashlight);
       camera.add(flashlight.target);
-
-      strobeLight = new THREE.PointLight(0xffffff, 0, 22);
-      camera.add(strobeLight);
 
       buildInstancedMansion();
       buildRoomDetails();
@@ -1650,8 +1926,7 @@
 
       player.snapCooldown = 10.0;
       elCamFlash.style.opacity = '0.92';
-      strobeLight.intensity = 5.5;
-      setTimeout(() => { elCamFlash.style.opacity = '0'; strobeLight.intensity = 0; }, 180);
+      setTimeout(() => { elCamFlash.style.opacity = '0'; }, 180);
 
       // Check if Mitraman is within 15 units, in front of player, and has clear LOS
       const dx = enemy.x - player.x, dz = enemy.z - player.z;
@@ -1660,6 +1935,7 @@
       const dot = dist > 0.01 ? (dx * fwdX + dz * fwdZ) / dist : 1;
 
       if (dist <= 15.5 && dot > 0.5 && hasLOS(player.x, player.z, enemy.x, enemy.z)) {
+        player.photosSnapped++;
         sound.playCameraShutter(true);
         elShutterFrame.style.opacity = '1';
         setTimeout(() => { elShutterFrame.style.opacity = '0'; }, 900);
@@ -1667,7 +1943,8 @@
         enemy.state = 'posing';
         enemy.poseTimer = 5.0;
         enemy.sparkleGroup.visible = true;
-        showSubtitle(SUBTITLES_POSING[(Math.random() * SUBTITLES_POSING.length) | 0]);
+        const playedPose = voiceEngine.play('pose', dist);
+        showSubtitle(playedPose ? VOICE_CONFIG.pose.subtitle : SUBTITLES_POSING[(Math.random() * SUBTITLES_POSING.length) | 0]);
         showToast('📸 MITRAMAN STUNNED! POSING FOR 5s!');
         triggerPhoneEvent('first_snap', 'editor', 'Chief News Editor', 'OMG WHAT A SHOT! Front page ready! 🔥 Keep flashing him if he gets close!');
       } else {
@@ -1685,8 +1962,8 @@
       player.stamina = 100; player.flashlightOn = true; player.snapCooldown = 0;
       player.isHidden = false; player.hiddenWardrobe = null;
       player.inSafeRoom = false; player.currentRoomId = 'corridor';
-      player.tapesCollected = 0; player.elapsedTime = 0;
-
+      player.tapesCollected = 0; player.photosSnapped = 0; player.elapsedTime = 0;
+      voiceEngine.stop();
       camera.up.set(0, 1, 0);
       camera.rotation.set(0, 0, 0, 'YXZ');
 
@@ -1762,6 +2039,7 @@
 
     function startMission() {
       sound.unlock();
+      voiceEngine.unlock();
       resetGame();
       setScreen('playing');
       requestLock();
@@ -1842,7 +2120,9 @@
         sound.playCreak();
       } else if (target.type === 'exit_gate') {
         sound.playTapeChime();
+        voiceEngine.play('giveup', 0);
         document.getElementById('victory-time').textContent = formatTime(player.elapsedTime);
+        document.getElementById('victory-photos').textContent = String(player.photosSnapped);
         setScreen('victory');
       } else if (target.type === 'locked_gate') {
         showToast('Find all 3 Golden Tapes first!');
@@ -1851,6 +2131,7 @@
 
     function triggerCapture() {
       sound.playCameraScare();
+      voiceEngine.play('caught', 0);
       elScareFlash.style.opacity = '1';
       setTimeout(() => { elScareFlash.style.opacity = '0'; }, 260);
       setScreen('gameover');
@@ -1944,6 +2225,7 @@
 
     function updateEnemy(dt, now) {
       const dist = Math.hypot(player.x - enemy.x, player.z - enemy.z);
+      voiceEngine.updateSpatialVolume(dist);
 
       // POSING STUN STATE (5 Seconds)
       if (enemy.state === 'posing') {
@@ -2003,13 +2285,17 @@
 
       if (player.inSafeRoom && enemy.state === 'chase') {
         enemy.state = 'safe_room_taunt';
-        enemy.stateTimer = 2.6;
-        showSubtitle(SUBTITLES_SAFEROOM[(Math.random() * SUBTITLES_SAFEROOM.length) | 0]);
+        enemy.stateTimer = 3.8;
+        const playedGiveup = voiceEngine.play('giveup', dist);
+        showSubtitle(playedGiveup ? VOICE_CONFIG.giveup.subtitle : SUBTITLES_SAFEROOM[(Math.random() * SUBTITLES_SAFEROOM.length) | 0]);
       }
 
       if (enemy.state !== 'safe_room_taunt') {
         if (canSee && dist < detectRange) {
-          if (enemy.state !== 'chase') sound.playChaseSting();
+          if (enemy.state !== 'chase') {
+            sound.playChaseSting();
+            voiceEngine.play('chase', dist);
+          }
           enemy.state = 'chase'; enemy.chaseTimer = 4.2;
           enemy.targetX = player.x; enemy.targetZ = player.z;
         } else if (sprinting && !player.inSafeRoom && dist < 11 && enemy.state === 'patrol') {
@@ -2018,6 +2304,7 @@
           enemy.chaseTimer -= dt;
           if (enemy.chaseTimer <= 0 || (player.isHidden && !enemy.sawPlayerHide)) {
             enemy.state = 'investigate'; enemy.stateTimer = 2.4;
+            if (voiceEngine.play('giveup', dist)) showSubtitle(VOICE_CONFIG.giveup.subtitle);
           }
         }
       }
@@ -2090,7 +2377,8 @@
 
       enemy.subTimer -= dt;
       if (enemy.subTimer <= 0 && dist < 17 && enemy.state !== 'safe_room_taunt') {
-        showSubtitle(SUBTITLES_PATROL[(Math.random() * SUBTITLES_PATROL.length) | 0]);
+        const playedPatrol = voiceEngine.play('patrol', dist);
+        showSubtitle(playedPatrol ? VOICE_CONFIG.patrol.subtitle : SUBTITLES_PATROL[(Math.random() * SUBTITLES_PATROL.length) | 0]);
         enemy.subTimer = 7 + Math.random() * 5;
       }
 
@@ -2397,31 +2685,25 @@
     // =========================================================================
     // 13. UI BUTTON WIRING
     // =========================================================================
-    document.getElementById('btn-disclaimer-continue').addEventListener('click', () => { sound.unlock(); setScreen('menu'); });
+    document.getElementById('btn-disclaimer-continue').addEventListener('click', () => { sound.unlock(); voiceEngine.unlock(); setScreen('menu'); });
     document.getElementById('btn-play').addEventListener('click', startMission);
     document.getElementById('btn-howto').addEventListener('click', () => elHowTo.classList.remove('hidden'));
     document.getElementById('btn-howto-close').addEventListener('click', () => elHowTo.classList.add('hidden'));
     document.getElementById('btn-howto-ok').addEventListener('click', () => elHowTo.classList.add('hidden'));
 
-    function toggleMute() {
-      sound.unlock(); sound.setMuted(!sound.muted);
-      const txt = sound.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
-      document.getElementById('btn-menu-mute').textContent = txt;
-      document.getElementById('btn-pause-mute').textContent = txt;
-    }
-    document.getElementById('btn-menu-mute').addEventListener('click', toggleMute);
-    document.getElementById('btn-pause-mute').addEventListener('click', toggleMute);
+    // Voice Pack Manager Modal Wiring
+    const elModalVoices = document.getElementById('modal-voices');
+    function openVoiceModal() { renderVoiceModal(); elModalVoices.classList.remove('hidden'); }
+    document.getElementById('btn-menu-voices').addEventListener('click', openVoiceModal);
+    document.getElementById('btn-pause-voices').addEventListener('click', openVoiceModal);
+    document.getElementById('btn-voices-close').addEventListener('click', () => { voiceEngine.stop(); elModalVoices.classList.add('hidden'); });
+    document.getElementById('btn-voices-done').addEventListener('click', () => { voiceEngine.stop(); elModalVoices.classList.add('hidden'); });
 
-    function toggleTouchUI() { touchUIEnabled = !touchUIEnabled; syncTouchUIButtons(); }
-    document.getElementById('btn-menu-touch').addEventListener('click', toggleTouchUI);
-    document.getElementById('btn-pause-touch').addEventListener('click', toggleTouchUI);
-
-    const bSlider = document.getElementById('brightness-slider');
-    const bVal = document.getElementById('brightness-val');
-    elContainer.style.filter = 'brightness(115%)';
-    bSlider.addEventListener('input', () => {
-      bVal.textContent = bSlider.value + '%';
-      elContainer.style.filter = `brightness(${bSlider.value}%)`;
+    const vSlider = document.getElementById('voice-vol-slider');
+    const vVal = document.getElementById('voice-vol-val');
+    vSlider.addEventListener('input', () => {
+      vVal.textContent = vSlider.value + '%';
+      voiceEngine.masterVol = Number(vSlider.value) / 100;
     });
 
     document.getElementById('btn-hud-fs').addEventListener('click', () => {
@@ -2464,3 +2746,4 @@
   </script>
 </body>
 </html>
+```
