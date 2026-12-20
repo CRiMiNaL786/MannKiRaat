@@ -10,7 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>MANN KI RAAT — Tamasha Mahal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     * {
@@ -220,12 +221,19 @@
         <button id="btn-menu-voices" class="py-2.5 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/60 text-amber-300 font-bold text-xs sm:text-sm">
           🎙️ Voices
         </button>
+        <label class="py-2.5 px-3 rounded-xl bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/60 text-sky-300 font-bold text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1">
+          <span>🧍 Load Amaan .GLB</span>
+          <input id="input-glb-menu" type="file" accept=".glb,.gltf" class="hidden" />
+        </label>
         <button id="btn-menu-mute" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs sm:text-sm">
           🔊 Audio: ON
         </button>
-        <button id="btn-menu-touch" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm">
+        <button id="btn-menu-touch" class="col-span-2 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm">
           🕹️ Touch UI: ON
         </button>
+      </div>
+      <div id="glb-status-pill" class="text-[11px] mono text-sky-300/90 bg-sky-950/35 border border-sky-800/50 rounded-xl px-3 py-1.5">
+        🧍 Amaan 3D: Checking amaan_mann_ki_raat_lowpoly.glb...
       </div>
 
       <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5 text-left">
@@ -246,7 +254,8 @@
         <button id="btn-howto-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
       </div>
       <ul class="text-xs sm:text-sm text-zinc-300 space-y-2 leading-relaxed">
-        <li><strong class="text-white">Goal:</strong> Collect <span class="text-amber-400 font-bold">3 Golden Tapes</span> in the Press Hall, Grand Library, and Chai Lounge, then escape via the North <span class="text-emerald-400 font-bold">Exit Gate</span>.</li>
+        <li><strong class="text-white">Goal:</strong> Play as <span class="text-sky-400 font-bold">Amaan</span>, collect <span class="text-amber-400 font-bold">3 Golden Tapes</span> in the Press Hall, Grand Library, and Chai Lounge, then escape via the North <span class="text-emerald-400 font-bold">Exit Gate</span>.</li>
+        <li><strong class="text-sky-400">📷 1P / 3P View:</strong> Tap <strong>📷 1P/3P</strong> (or press <span class="mono bg-zinc-800 px-1 rounded">V</span>) to switch between Camcorder POV and Third-Person over-the-shoulder view of Amaan's 3D character!</li>
         <li><strong class="text-sky-400">📸 SNAP Camera Stun:</strong> Tap <strong>SNAP</strong> (or <span class="mono bg-zinc-800 px-1 rounded">Q</span> / Right-Click) while facing Mitraman to stun him into a 5-second photo-posing session! (10s recharge).</li>
         <li><strong class="text-emerald-400">2 Safe Rooms:</strong> Duck into the glowing green <strong>Chai Safe Room</strong> or <strong>No-Camera Safe Room</strong>. Mitraman is blocked outside &amp; Stamina regens 2.5x faster.</li>
         <li><strong class="text-amber-300">🗺️ Tactical Map &amp; 📱 Phone:</strong> Tap <strong>Pause</strong> for the full blueprint map &amp; room guide, or tap <strong>📱 MSG</strong> (<span class="mono bg-zinc-800 px-1 rounded">M</span>) for WhatsApp &amp; Editor tips!</li>
@@ -261,7 +270,7 @@
       <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/70">
         <div>
           <h2 class="text-base sm:text-lg font-black text-amber-400">🎙️ MITRAMAN VOICE PACK</h2>
-          <p class="text-[10px] sm:text-xs text-zinc-400 mono">GitHub <span class="text-emerald-400">audio/</span> folder + Local MP3/M4A Tester</p>
+          <p class="text-[10px] sm:text-xs text-zinc-400 mono">Web Audio Engine · GitHub Pages Diagnostics</p>
         </div>
         <button id="btn-voices-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
       </div>
@@ -276,16 +285,30 @@
           <input id="voice-vol-slider" type="range" min="0" max="100" value="100" class="w-full" />
         </div>
 
-        <div class="text-[11px] text-zinc-400 leading-snug bg-zinc-900/50 border border-zinc-800 rounded-xl p-2.5">
-          Upload your clips into an <span class="mono text-emerald-400">audio/</span> folder next to <span class="mono text-white">index.html</span> on GitHub Pages, or tap <strong class="text-amber-300">Pick File</strong> below to test downloaded <span class="mono">.mp3/.m4a</span> clips right now!
+        <div class="text-[11px] text-zinc-300 leading-snug bg-zinc-900/60 border border-zinc-800 rounded-xl p-2.5 space-y-1">
+          <div><strong class="text-emerald-400">GitHub Pages Tip:</strong> Filenames are <strong>case-sensitive</strong>! Put lowercase files like <span class="mono text-white">patrol1.mp3</span>, <span class="mono text-white">giveup1.mp3</span>, <span class="mono text-white">chase1.mp3</span> inside an <span class="mono text-emerald-400">audio/</span> folder next to <span class="mono text-white">index.html</span> (both <span class="mono">.mp3</span> &amp; <span class="mono">.m4a</span> are auto-probed).</div>
+          <div>Or tap <strong class="text-amber-300">📂 Pick File</strong> below to test any local clip right now!</div>
+        </div>
+
+        <!-- Local .GLB Loader Shortcut -->
+        <div class="bg-sky-950/35 border border-sky-800/60 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="text-[11px] text-sky-200">
+            <div class="font-bold">🧍 Amaan 3D Model (.GLB)</div>
+            <div id="voice-modal-glb-status" class="text-[10px] mono text-sky-300/80">Using procedural fallback</div>
+          </div>
+          <label class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer shrink-0">
+            🧍 Load .GLB
+            <input id="input-glb-voices" type="file" accept=".glb,.gltf" class="hidden" />
+          </label>
         </div>
 
         <!-- Dynamic Voice Slots Container -->
         <div id="voice-slots-list" class="space-y-2"></div>
       </div>
 
-      <div class="p-3 border-t border-zinc-800 bg-zinc-900/60">
-        <button id="btn-voices-done" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-sm">DONE</button>
+      <div class="p-3 border-t border-zinc-800 bg-zinc-900/60 flex gap-2">
+        <button id="btn-voices-reprobe" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs mono">🔄 Re-Scan</button>
+        <button id="btn-voices-done" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-sm">DONE</button>
       </div>
     </div>
   </div>
@@ -339,6 +362,11 @@
             <span id="msg-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border border-white animate-pulse">0</span>
           </button>
 
+          <!-- 1P / 3P Camera Toggle Button -->
+          <button id="btn-hud-cam" title="Toggle 1st / 3rd Person Camera (V)" class="bg-sky-950/90 hover:bg-sky-900 border border-sky-400/70 rounded-xl px-2.5 py-2 text-[11px] mono font-extrabold text-sky-300">
+            📷 1P
+          </button>
+
           <button id="btn-hud-fs" title="Fullscreen" class="bg-black/75 hover:bg-zinc-800 border border-white/15 rounded-xl px-2.5 py-2 text-xs mono font-bold text-white">
             ⛶
           </button>
@@ -364,7 +392,7 @@
       <span class="text-lg">💬</span>
       <div class="min-w-0">
         <div id="phone-toast-sender" class="text-[10px] mono font-extrabold text-emerald-400 uppercase">Chief News Editor</div>
-        <div id="phone-toast-text" class="text-xs text-white font-semibold truncate max-w-[68vw] sm:max-w-xs">Arnoob! Camera flash maar!</div>
+        <div id="phone-toast-text" class="text-xs text-white font-semibold truncate max-w-[68vw] sm:max-w-xs">Amaan! Camera flash maar!</div>
       </div>
     </button>
 
@@ -501,16 +529,20 @@
 
         <!-- TAB 2: CONTROLS & SETTINGS -->
         <div id="pause-panel-settings" class="hidden space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button id="btn-pause-mute" class="py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs">🔊 Audio: ON</button>
             <button id="btn-pause-voices" class="py-3 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-300 font-bold text-xs">🎙️ Voices</button>
+            <label class="py-3 rounded-xl bg-sky-950/60 border border-sky-500/60 text-sky-300 font-bold text-xs cursor-pointer flex items-center justify-center">
+              🧍 Load .GLB
+              <input id="input-glb-pause" type="file" accept=".glb,.gltf" class="hidden" />
+            </label>
             <button id="btn-pause-touch" class="py-3 rounded-xl bg-zinc-900 border border-amber-500/50 text-amber-300 font-bold text-xs">🕹️ Touch UI: ON</button>
           </div>
           <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3.5 text-xs text-zinc-300 space-y-1.5">
             <div class="font-bold text-amber-400 mono">DESKTOP CONTROLS</div>
             <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">WASD</span> Move · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Mouse</span> Look · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Shift</span> Sprint</div>
             <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">E</span> Hide / Grab · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">F</span> Flashlight · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Q</span> / Right-Click: 📸 Camera Stun</div>
-            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> Phone Messages · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">V</span> Toggle 1P / 3P Camera · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> Phone · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
           </div>
           <button id="btn-pause-menu" class="w-full py-3 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-red-200 font-bold text-xs">
             EXIT TO MAIN MENU
@@ -555,9 +587,9 @@
   <!-- GAME OVER SCREEN -->
   <div id="screen-gameover" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
     <div class="max-w-md w-full bg-zinc-950 border border-red-900/70 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
-      <div class="text-xs mono text-red-400 tracking-widest uppercase">SIGNAL LOST · CAMERA SEIZED</div>
+      <div class="text-xs mono text-red-400 tracking-widest uppercase">SIGNAL LOST · AMAAN'S CAMERA SEIZED</div>
       <h2 class="text-3xl font-black text-red-500">INTERVIEW CANCELLED!</h2>
-      <p class="text-sm text-zinc-300 italic">"Mitron... no unscripted questions! Camera idhar laao!"</p>
+      <p class="text-sm text-zinc-300 italic">"Amaan beta... no unscripted questions! Camera idhar laao!"</p>
       <div class="flex gap-3 pt-2">
         <button id="btn-retry" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold">RESTART</button>
         <button id="btn-gameover-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">MENU</button>
@@ -569,13 +601,13 @@
   <div id="screen-victory" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
     <div class="max-w-md w-full bg-zinc-950 border border-emerald-700/70 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
       <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs mono uppercase tracking-widest">
-        BREAKING NEWS · LIVE
+        BREAKING NEWS · LIVE WITH AMAAN
       </div>
       <h2 class="text-3xl font-black text-emerald-400 leading-tight">
         EXCLUSIVE INTERVIEW LEAKED!
       </h2>
       <p class="text-sm text-zinc-300">
-        You escaped Tamasha Mahal with all 3 Tapes in <span id="victory-time" class="mono text-amber-400 font-bold">00:00:00</span>!
+        Amaan escaped Tamasha Mahal with all 3 Tapes in <span id="victory-time" class="mono text-amber-400 font-bold">00:00:00</span>!
       </p>
       <div class="grid grid-cols-2 gap-2 text-xs mono bg-zinc-900/80 border border-zinc-800 rounded-xl p-3">
         <div><span class="text-zinc-400">TAPES:</span> <span class="text-amber-400 font-bold">3/3</span></div>
@@ -590,7 +622,7 @@
 
   <script>
     // =========================================================================
-    // 0. CUSTOM MITRAMAN VOICE CONFIG (Edit filenames here for GitHub Pages)
+    // 0. CUSTOM MITRAMAN VOICE CONFIG (Auto-probes audio/ and root, .mp3 & .m4a)
     // =========================================================================
     const VOICE_CONFIG = {
       patrol: {
@@ -599,7 +631,12 @@
         cooldown: 8.0,
         spatial: true,
         expectedPath: 'audio/patrol1.mp3',
-        files: ['audio/patrol1.mp3', 'audio/patrol2.mp3', 'audio/shloka.mp3'],
+        files: [
+          './audio/patrol1.mp3', './audio/patrol1.m4a',
+          './audio/shloka.mp3', './audio/shloka.m4a',
+          './audio/videoplayback.m4a',
+          './patrol1.mp3', './patrol1.m4a', './videoplayback.m4a'
+        ],
         subtitle: 'Angena gatram, nayanena vaktram, nyayena rajyam, lavanena bhojyam...'
       },
       chase: {
@@ -608,8 +645,8 @@
         cooldown: 6.0,
         spatial: true,
         expectedPath: 'audio/chase1.mp3',
-        files: ['audio/chase1.mp3', 'audio/chase2.mp3'],
-        subtitle: 'Mitron... camera idhar ghumaao! Ruk tu!'
+        files: ['./audio/chase1.mp3', './audio/chase1.m4a', './chase1.mp3', './chase1.m4a'],
+        subtitle: 'Amaan beta, bhaag kahan rahe ho? Camera idhar ghumaao!'
       },
       giveup: {
         label: 'Safe Room / Give Up',
@@ -617,7 +654,11 @@
         cooldown: 5.0,
         spatial: true,
         expectedPath: 'audio/giveup1.mp3',
-        files: ['audio/giveup1.mp3', 'audio/saferoom1.mp3'],
+        files: [
+          './audio/giveup1.mp3', './audio/giveup1.m4a',
+          './audio/fakeer.mp3', './audio/fakeer.m4a',
+          './giveup1.mp3', './giveup1.m4a'
+        ],
         subtitle: 'Zyada se zyada ye mera kya kar lenge bhai? Hum to fakeer aadmi hain, jhola leke chal padenge ji!'
       },
       pose: {
@@ -626,8 +667,8 @@
         cooldown: 1.5,
         spatial: false,
         expectedPath: 'audio/pose1.mp3',
-        files: ['audio/pose1.mp3', 'audio/patrol1.mp3'],
-        subtitle: 'Arre angle sahi rakho bhai! Left profile best hai, ek aur click! 📸'
+        files: ['./audio/pose1.mp3', './audio/pose1.m4a', './pose1.mp3', './pose1.m4a'],
+        subtitle: 'Amaan! Angle sahi rakho bhai! Left profile best hai, ek aur click! 📸'
       },
       caught: {
         label: 'Jumpscare Catch',
@@ -635,232 +676,102 @@
         cooldown: 1.0,
         spatial: false,
         expectedPath: 'audio/caught1.mp3',
-        files: ['audio/caught1.mp3', 'audio/caught.mp3'],
-        subtitle: 'Interview cancelled mitron! Camera idhar laao!'
+        files: ['./audio/caught1.mp3', './audio/caught1.m4a', './caught1.mp3', './caught1.m4a'],
+        subtitle: 'Amaan! Interview cancelled! Camera idhar laao!'
       }
     };
 
     // =========================================================================
-    // 1. TOUCH UI & DEVICE DETECTION
-    // =========================================================================
-    const isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 1024);
-    let touchUIEnabled = isTouchCapable;
-    let gameState = 'disclaimer';
-
-    function syncTouchUIButtons() {
-      const stateTxt = touchUIEnabled ? 'ON' : 'OFF';
-      document.getElementById('btn-menu-touch').textContent = `🕹️ Touch UI: ${stateTxt}`;
-      document.getElementById('btn-pause-touch').textContent = `🕹️ Touch UI: ${stateTxt}`;
-      const elTC = document.getElementById('touch-controls');
-      elTC.classList.toggle('hidden', gameState !== 'playing' || !touchUIEnabled);
-    }
-
-    window.addEventListener('touchstart', () => {
-      if (!touchUIEnabled) { touchUIEnabled = true; syncTouchUIButtons(); }
-    }, { passive: true, once: true });
-
-    // =========================================================================
-    // 2. PROCEDURAL WEB AUDIO ENGINE
-    // =========================================================================
-    class SoundEngine {
-      constructor() { this.ctx = null; this.master = null; this.muted = false; this.ready = false; }
-      unlock() {
-        if (this.ready) { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); return; }
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AC();
-          this.master = this.ctx.createGain();
-          this.master.gain.value = this.muted ? 0 : 0.72;
-          this.master.connect(this.ctx.destination);
-          // Subtle ambient mansion hum
-          const osc = this.ctx.createOscillator(), filter = this.ctx.createBiquadFilter(), gain = this.ctx.createGain();
-          osc.type = 'sawtooth'; osc.frequency.value = 45;
-          filter.type = 'lowpass'; filter.frequency.value = 110;
-          gain.gain.value = 0.045;
-          osc.connect(filter); filter.connect(gain); gain.connect(this.master);
-          osc.start();
-          this.ready = true;
-        } catch (e) {}
-      }
-      setMuted(m) {
-        this.muted = m;
-        if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.04);
-      }
-      playClick() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'square'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(200, t + 0.04);
-        g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.05);
-      }
-      playCameraShutter(hitTarget) {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        // Crisp mechanical shutter click
-        const o1 = this.ctx.createOscillator(), g1 = this.ctx.createGain();
-        o1.type = 'triangle'; o1.frequency.setValueAtTime(1400, t); o1.frequency.exponentialRampToValueAtTime(180, t + 0.06);
-        g1.gain.setValueAtTime(0.28, t); g1.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-        o1.connect(g1); g1.connect(this.master); o1.start(t); o1.stop(t + 0.08);
-        // High-pitched flash capacitor whine + sparkle chime on hit
-        if (hitTarget) {
-          [880, 1174, 1568, 2093].forEach((f, i) => {
-            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-            o.type = 'sine'; o.frequency.setValueAtTime(f, t + 0.05 + i * 0.055);
-            g.gain.setValueAtTime(0.14, t + 0.05 + i * 0.055);
-            g.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + i * 0.055 + 0.25);
-            o.connect(g); g.connect(this.master); o.start(t + 0.05 + i * 0.055); o.stop(t + 0.05 + i * 0.055 + 0.28);
-          });
-        }
-      }
-      playWhatsAppPing() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        [784, 1046].forEach((f, i) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.09);
-          g.gain.setValueAtTime(0.16, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.22);
-          o.connect(g); g.connect(this.master); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.24);
-        });
-      }
-      playCreak() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.linearRampToValueAtTime(95, t + 0.18);
-        g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.22);
-      }
-      playFootstep(sprinting, volume = 0.1) {
-        if (!this.ready || this.muted || volume <= 0.01) return;
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(sprinting ? 105 : 75, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.08);
-        g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
-      }
-      playHeartbeat(intensity) {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime, v = 0.1 + intensity * 0.25;
-        [0, 0.15].forEach((off, i) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(i === 0 ? 60 : 50, t + off);
-          o.frequency.exponentialRampToValueAtTime(26, t + off + 0.11);
-          g.gain.setValueAtTime(v * (i === 0 ? 1 : 0.7), t + off);
-          g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.13);
-          o.connect(g); g.connect(this.master); o.start(t + off); o.stop(t + off + 0.14);
-        });
-      }
-      playSafeChime() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        [440, 554, 659].forEach((f, i) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.07);
-          g.gain.setValueAtTime(0.12, t + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.35);
-          o.connect(g); g.connect(this.master); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.38);
-        });
-      }
-      playChaseSting() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        [220, 233, 440].forEach(f => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.28);
-          g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-          o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.34);
-        });
-      }
-      playTapeChime() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        [523, 659, 784, 1046].forEach((f, i) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.06);
-          g.gain.setValueAtTime(0.15, t + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.22);
-          o.connect(g); g.connect(this.master); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.24);
-        });
-      }
-      playCameraScare() {
-        if (!this.ready || this.muted) return;
-        const t = this.ctx.currentTime;
-        [140, 148, 296, 440, 622].forEach(f => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.82, t + 0.65);
-          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
-          o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.72);
-        });
-      }
-    }
-    const sound = new SoundEngine();
-
-    // =========================================================================
-    // 2B. MITRAMAN VOICE ENGINE (3D Distance Volume, Priority & Local Tester)
+    // 2B. BULLETPROOF WEB AUDIO VOICE ENGINE (fetch + decodeAudioData + fallback)
     // =========================================================================
     class MitramanVoiceEngine {
       constructor() {
-        this.audioEl = new Audio();
-        this.audioEl.preload = 'auto';
         this.masterVol = 1.0;
-        this.unlocked = false;
         this.activeCategory = null;
         this.activePriority = 0;
         this.isPlaying = false;
+        this.currentSource = null;
+        this.currentGain = null;
+        this.fallbackAudio = new Audio();
         this.lastPlayed = {};
-        this.available = {}; // category -> array of verified URLs
-        this.localOverrides = {}; // category -> blob URL from file picker
+        // category -> { url, arrayBuffer, audioBuffer, sourceType }
+        this.slots = {};
 
         Object.keys(VOICE_CONFIG).forEach(cat => {
-          this.available[cat] = [];
           this.lastPlayed[cat] = -99;
+          this.slots[cat] = { url: null, arrayBuffer: null, audioBuffer: null, sourceType: 'none' };
         });
 
-        this.audioEl.addEventListener('ended', () => {
-          this.isPlaying = false;
-          this.activeCategory = null;
-          this.activePriority = 0;
-        });
-        this.audioEl.addEventListener('error', () => {
-          this.isPlaying = false;
-          this.activeCategory = null;
-          this.activePriority = 0;
-        });
+        this.fallbackAudio.addEventListener('ended', () => this._clearActive());
+        this.fallbackAudio.addEventListener('error', () => this._clearActive());
 
         this.probeAll();
       }
 
-      unlock() {
-        if (this.unlocked) return;
-        this.unlocked = true;
-        try {
-          // Prime HTMLAudioElement on Android Chrome during user gesture
-          this.audioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-          this.audioEl.volume = 0;
-          const p = this.audioEl.play();
-          if (p && p.then) p.then(() => { this.audioEl.pause(); this.audioEl.currentTime = 0; }).catch(() => {});
-        } catch (e) {}
+      _clearActive() {
+        this.isPlaying = false;
+        this.activeCategory = null;
+        this.activePriority = 0;
+        this.currentSource = null;
+        this.currentGain = null;
       }
 
-      probeAll() {
-        Object.entries(VOICE_CONFIG).forEach(([cat, cfg]) => {
-          cfg.files.forEach(url => {
-            fetch(url, { method: 'HEAD' }).then(res => {
-              if (res.ok && !this.available[cat].includes(url)) {
-                this.available[cat].push(url);
-                if (!document.getElementById('modal-voices').classList.contains('hidden')) renderVoiceModal();
-              }
-            }).catch(() => {});
-          });
+      unlock() {
+        sound.unlock();
+        // Decode any fetched ArrayBuffers once AudioContext is unlocked
+        Object.keys(this.slots).forEach(cat => {
+          const s = this.slots[cat];
+          if (s.arrayBuffer && !s.audioBuffer && sound.ctx) {
+            this._decodeSlot(cat);
+          }
         });
       }
 
-      setLocalFile(cat, file) {
-        if (!file) return;
-        if (this.localOverrides[cat]) URL.revokeObjectURL(this.localOverrides[cat]);
-        this.localOverrides[cat] = URL.createObjectURL(file);
-        renderVoiceModal();
+      async _decodeSlot(cat) {
+        const s = this.slots[cat];
+        if (!s.arrayBuffer || !sound.ctx) return;
+        try {
+          const copy = s.arrayBuffer.slice(0);
+          s.audioBuffer = await sound.ctx.decodeAudioData(copy);
+        } catch (e) {
+          // Graceful fallback to HTMLAudioElement if codec fails decodeAudioData
+          s.audioBuffer = null;
+        }
       }
 
-      getClips(cat) {
-        if (this.localOverrides[cat]) return [this.localOverrides[cat]];
-        return this.available[cat] || [];
+      async probeAll() {
+        for (const [cat, cfg] of Object.entries(VOICE_CONFIG)) {
+          if (this.slots[cat].sourceType === 'local') continue;
+          let found = false;
+          for (const url of cfg.files) {
+            try {
+              const res = await fetch(url);
+              if (res.ok) {
+                const buf = await res.arrayBuffer();
+                if (buf && buf.byteLength > 256) {
+                  this.slots[cat] = { url, arrayBuffer: buf, audioBuffer: null, sourceType: 'github' };
+                  if (sound.ctx) await this._decodeSlot(cat);
+                  found = true;
+                  break;
+                }
+              }
+            } catch (e) {}
+          }
+          if (!found && this.slots[cat].sourceType !== 'local') {
+            this.slots[cat] = { url: null, arrayBuffer: null, audioBuffer: null, sourceType: 'none' };
+          }
+          if (!document.getElementById('modal-voices').classList.contains('hidden')) renderVoiceModal();
+        }
+      }
+
+      async setLocalFile(cat, file) {
+        if (!file) return;
+        sound.unlock();
+        const blobUrl = URL.createObjectURL(file);
+        const buf = await file.arrayBuffer();
+        this.slots[cat] = { url: blobUrl, name: file.name, arrayBuffer: buf, audioBuffer: null, sourceType: 'local' };
+        await this._decodeSlot(cat);
+        renderVoiceModal();
       }
 
       computeVolume(cat, dist) {
@@ -875,12 +786,18 @@
 
       updateSpatialVolume(dist) {
         if (!this.isPlaying || !this.activeCategory) return;
-        this.audioEl.volume = Math.max(0, Math.min(1, this.computeVolume(this.activeCategory, dist)));
+        const vol = Math.max(0, Math.min(1, this.computeVolume(this.activeCategory, dist)));
+        if (this.currentGain && sound.ctx) {
+          this.currentGain.gain.setTargetAtTime(vol, sound.ctx.currentTime, 0.04);
+        } else {
+          this.fallbackAudio.volume = vol;
+        }
       }
 
       play(cat, dist = 0, forceTest = false) {
         const cfg = VOICE_CONFIG[cat];
-        if (!cfg) return false;
+        const slot = this.slots[cat];
+        if (!cfg || !slot || !slot.url) return false;
         const now = performance.now() / 1000;
 
         if (!forceTest) {
@@ -888,34 +805,55 @@
           if (now - (this.lastPlayed[cat] || -99) < cfg.cooldown) return false;
         }
 
-        const clips = this.getClips(cat);
-        if (!clips.length) return false;
+        sound.unlock();
+        this.stop();
 
-        const chosen = clips[(Math.random() * clips.length) | 0];
         this.lastPlayed[cat] = now;
         this.activeCategory = cat;
         this.activePriority = cfg.priority;
         this.isPlaying = true;
+        const vol = Math.max(0, Math.min(1, forceTest ? this.masterVol : this.computeVolume(cat, dist)));
 
+        // Preferred path: Web Audio API AudioBufferSourceNode (bulletproof on Android Chrome)
+        if (sound.ctx && slot.audioBuffer) {
+          try {
+            if (sound.ctx.state === 'suspended') sound.ctx.resume();
+            const src = sound.ctx.createBufferSource();
+            src.buffer = slot.audioBuffer;
+            const gain = sound.ctx.createGain();
+            gain.gain.value = vol;
+            src.connect(gain);
+            gain.connect(sound.ctx.destination);
+            src.onended = () => {
+              if (this.currentSource === src) this._clearActive();
+            };
+            this.currentSource = src;
+            this.currentGain = gain;
+            src.start(0);
+            return true;
+          } catch (e) {}
+        }
+
+        // Fallback path: HTMLAudioElement
         try {
-          this.audioEl.pause();
-          this.audioEl.src = chosen;
-          this.audioEl.currentTime = 0;
-          this.audioEl.volume = Math.max(0, Math.min(1, forceTest ? this.masterVol : this.computeVolume(cat, dist)));
-          const p = this.audioEl.play();
-          if (p && p.catch) p.catch(() => { this.isPlaying = false; });
+          this.fallbackAudio.src = slot.url;
+          this.fallbackAudio.currentTime = 0;
+          this.fallbackAudio.volume = vol;
+          const p = this.fallbackAudio.play();
+          if (p && p.catch) p.catch(() => this._clearActive());
+          return true;
         } catch (e) {
-          this.isPlaying = false;
+          this._clearActive();
           return false;
         }
-        return true;
       }
 
       stop() {
-        try { this.audioEl.pause(); this.audioEl.currentTime = 0; } catch (e) {}
-        this.isPlaying = false;
-        this.activeCategory = null;
-        this.activePriority = 0;
+        if (this.currentSource) {
+          try { this.currentSource.stop(); } catch (e) {}
+        }
+        try { this.fallbackAudio.pause(); this.fallbackAudio.currentTime = 0; } catch (e) {}
+        this._clearActive();
       }
     }
     const voiceEngine = new MitramanVoiceEngine();
@@ -924,30 +862,33 @@
       const list = document.getElementById('voice-slots-list');
       list.innerHTML = '';
       Object.entries(VOICE_CONFIG).forEach(([cat, cfg]) => {
-        const hasLocal = !!voiceEngine.localOverrides[cat];
-        const hasServer = voiceEngine.available[cat].length > 0;
-        const loaded = hasLocal || hasServer;
-        const badge = hasLocal
-          ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-bold mono">LOCAL TEST</span>'
-          : (hasServer
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono">LOADED</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 text-[10px] font-bold mono">OPTIONAL / FALLBACK</span>');
+        const slot = voiceEngine.slots[cat];
+        const loaded = slot && slot.url;
+        let statusHTML = '<span class="px-2 py-0.5 rounded-full bg-red-950/70 border border-red-700/60 text-red-300 text-[10px] font-bold mono">❌ Not found (404)</span>';
+        let pathText = cfg.expectedPath;
+        if (slot.sourceType === 'local') {
+          statusHTML = '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-bold mono">✅ Local File</span>';
+          pathText = slot.name || 'Local audio file';
+        } else if (slot.sourceType === 'github') {
+          statusHTML = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono">✅ Loaded</span>`;
+          pathText = slot.url;
+        }
 
         const row = document.createElement('div');
         row.className = 'bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 flex flex-col gap-2';
         row.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <div>
+            <div class="min-w-0">
               <div class="text-xs font-black text-white">${cfg.label}</div>
-              <div class="text-[10px] mono text-zinc-400">${cfg.expectedPath}</div>
+              <div class="text-[10px] mono text-zinc-400 truncate">${pathText}</div>
             </div>
-            ${badge}
+            ${statusHTML}
           </div>
           <div class="flex items-center gap-2">
             <button data-test="${cat}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold mono ${loaded ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}" ${loaded ? '' : 'disabled'}>▶ Test</button>
             <label class="flex-1 text-center px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 text-[11px] font-bold cursor-pointer">
-              📁 Pick File (.mp3/.m4a)
-              <input type="file" accept="audio/*" data-pick="${cat}" class="hidden" />
+              📂 Pick File (.mp3/.m4a/.wav)
+              <input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" data-pick="${cat}" class="hidden" />
             </label>
           </div>
         `;
@@ -1357,7 +1298,7 @@
         b.onclick = () => {
           const now = new Date();
           const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-          cur.messages.push({ sender: 'Arnoob', text: txt, time: timeStr, fromMe: true });
+          cur.messages.push({ sender: 'Amaan', text: txt, time: timeStr, fromMe: true });
           sound.playClick();
           renderPhoneUI();
         };
@@ -1369,17 +1310,17 @@
       phoneState.unreadTotal = 0;
       phoneState.eventsSent = {};
       Object.values(phoneState.chats).forEach(c => { c.messages = []; c.unread = 0; });
-      pushPhoneMessage('editor', 'Chief News Editor', 'Arnoob! Nation wants those 3 Golden Tapes! Grab them from Press Hall, Library & Chai Lounge!', true);
-      pushPhoneMessage('insider', 'Unknown Insider 🕵️', 'SECRET TIP: Hit 📸 SNAP (or Q) when facing Mitraman. He cannot resist posing for a camera — buys you 5 seconds!', true);
-      pushPhoneMessage('mummy', 'Mummy ❤️', 'Beta itni raat ko Tamasha Mahal mein kya kar raha hai? Safe Room mein chai pee lena! ☕', true);
-      pushPhoneMessage('group', 'Cameraman Raju', 'Bhai red carpet par full speed mat bhaagna, Mitraman sun leta hai! 😂', true);
+      pushPhoneMessage('editor', 'Chief News Editor', 'Amaan! Nation wants those 3 Golden Tapes! Grab them from Press Hall, Library & Chai Lounge!', true);
+      pushPhoneMessage('insider', 'Unknown Insider 🕵️', 'SECRET TIP Amaan: Hit 📸 SNAP (or Q) when facing Mitraman. He cannot resist posing for a camera — buys you 5 seconds!', true);
+      pushPhoneMessage('mummy', 'Mummy ❤️', 'Amaan beta itni raat ko Tamasha Mahal mein kya kar raha hai? Safe Room mein chai pee lena! ☕', true);
+      pushPhoneMessage('group', 'Cameraman Raju', 'Amaan bhai red carpet par full speed mat bhaagna, Mitraman sun leta hai! 😂', true);
       updateMsgBadge();
     }
 
     // =========================================================================
     // 6. SCENE, LIGHTS, ROOM ARCHITECTURE & 3D PROPS
     // =========================================================================
-    let scene, camera, renderer, flashlight;
+    let scene, camera, renderer, ambientLight, flashlight;
     let pendulumMesh = null, recLedMesh = null, globeMesh = null;
     const candleFlames = [];
 
@@ -1389,6 +1330,7 @@
       yaw: 0, pitch: 0,
       stamina: 100,
       flashlightOn: true,
+      cameraMode: '1p', // '1p' or '3p'
       snapCooldown: 0,
       isHidden: false,
       hiddenWardrobe: null,
@@ -1413,20 +1355,20 @@
     ];
 
     const SUBTITLES_PATROL = [
+      "Amaan beta, bhaag kahan rahe ho?",
+      "Amaan! Ek camera bite toh de do!",
       "Mitron... interview abhi baaki hai!",
-      "Camera idhar ghumaao!",
-      "No unscripted questions allowed!",
-      "Tamasha Mahal se koi nahi bhaag sakta!"
+      "No unscripted questions allowed!"
     ];
     const SUBTITLES_SAFEROOM = [
-      "Bahar aao Arnoob, bas ek scripted sawaal!",
-      "Chai thandi ho rahi hai, camera on karo!",
-      "Safe room mein chhupna cheating hai mitron!"
+      "Bahar aao Amaan, bas ek scripted sawaal!",
+      "Amaan! Chai thandi ho rahi hai, camera on karo!",
+      "Safe room mein chhupna cheating hai Amaan!"
     ];
     const SUBTITLES_POSING = [
-      "Arey! Left profile se lo, best angle aayega! 📸",
+      "Amaan! Left profile se lo, best angle aayega! 📸",
       "Smile please! Thumbnail viral hona chahiye! ✨",
-      "Ek aur photo beta, abhi jacket set kar raha hoon!",
+      "Ek aur photo Amaan beta, abhi jacket set kar raha hoon!",
       "Camera dekha nahi ki pose ready! Namaste! 🙏"
     ];
 
@@ -1511,8 +1453,9 @@
       // Minimal Dynamic Lights for 60 FPS Android
       scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
       // Strictly 3 Dynamic Lights total for 60 FPS Android:
-      // 1) Ambient/Hemisphere, 2) Player Flashlight, 3) Mitraman's Saffron PointLight
-      scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
+      // 1) AmbientLight, 2) Player Flashlight, 3) Mitraman's Saffron PointLight
+      ambientLight = new THREE.AmbientLight(0xffe8c8, 0.92);
+      scene.add(ambientLight);
 
       flashlight = new THREE.SpotLight(0xfff4d6, 2.3, 30, Math.PI / 4.2, 0.55, 1.15);
       flashlight.position.set(0.15, -0.1, 0);
@@ -1523,8 +1466,7 @@
       buildInstancedMansion();
       buildRoomDetails();
       buildMitraman();
-
-      window.addEventListener('resize', () => {
+      playerCharLoader.init();
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1835,67 +1777,177 @@
     }
 
     // =========================================================================
-    // 7. ANIMATED 3D MITRAMAN WITH PHOTO-POSING SPARKLE RING
+    // 7B. AMAAN 3D CHARACTER LOADER (.GLB + Stylized Procedural Fallback)
     // =========================================================================
-    function buildMitraman() {
-      const root = new THREE.Group();
-      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-      const saffronMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
-      const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a077 });
-      const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-
-      const legGeo = new THREE.BoxGeometry(0.24, 0.9, 0.26);
-      const legL = new THREE.Group(); legL.position.set(-0.18, 0.9, 0);
-      const legLM = new THREE.Mesh(legGeo, whiteMat); legLM.position.y = -0.45; legL.add(legLM);
-      const legR = new THREE.Group(); legR.position.set(0.18, 0.9, 0);
-      const legRM = new THREE.Mesh(legGeo, whiteMat); legRM.position.y = -0.45; legR.add(legRM);
-      root.add(legL, legR);
-
-      const body = new THREE.Group(); body.position.y = 0.9; root.add(body);
-      const kurta = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.38), whiteMat); kurta.position.y = 0.48; body.add(kurta);
-      const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.42), saffronMat); jacket.position.y = 0.5; body.add(jacket);
-
-      const armGeo = new THREE.BoxGeometry(0.19, 0.78, 0.19);
-      const armL = new THREE.Group(); armL.position.set(-0.46, 0.86, 0);
-      const armLM = new THREE.Mesh(armGeo, whiteMat); armLM.position.y = -0.35; armL.add(armLM);
-      const armR = new THREE.Group(); armR.position.set(0.46, 0.86, 0);
-      const armRM = new THREE.Mesh(armGeo, whiteMat); armRM.position.y = -0.35; armR.add(armRM);
-
-      const micStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6), darkMat);
-      micStick.position.set(0, -0.7, 0.12); micStick.rotation.x = Math.PI * 0.35;
-      const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), goldMat);
-      micHead.position.set(0, -0.64, 0.26);
-      armR.add(micStick, micHead);
-      body.add(armL, armR);
-
-      const headGroup = new THREE.Group(); headGroup.position.set(0, 1.02, 0); body.add(headGroup);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), skinMat); head.position.y = 0.22; headGroup.add(head);
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.295, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), whiteMat);
-      hair.position.set(0, 0.25, -0.02); headGroup.add(hair);
-      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.36, 10), whiteMat);
-      beard.rotation.x = Math.PI; beard.position.set(0, 0.04, 0.1); headGroup.add(beard);
-
-      const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.04), darkMat); rimL.position.set(-0.1, 0.25, 0.26);
-      const rimR = rimL.clone(); rimR.position.x = 0.1;
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.05), eyeMat); eyeL.position.set(-0.1, 0.25, 0.27);
-      const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
-      headGroup.add(rimL, rimR, eyeL, eyeR);
-
-      // Golden Sparkle Ring (visible only when POSING for camera!)
-      const sparkleGroup = new THREE.Group();
-      sparkleGroup.position.y = 1.6;
-      sparkleGroup.visible = false;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 6, 16), goldMat);
-      ring.rotation.x = Math.PI * 0.5;
-      sparkleGroup.add(ring);
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI * 2) / 6;
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), goldMat);
-        star.position.set(Math.cos(a) * 0.95, (i % 2 === 0 ? 0.35 : -0.35), Math.sin(a) * 0.95);
-        sparkleGroup.add(star);
+    class PlayerCharacterLoader {
+      constructor() {
+        this.root = new THREE.Group();
+        this.modelContainer = new THREE.Group();
+        this.root.add(this.modelContainer);
+        this.isCustomGLB = false;
+        this.fallbackParts = null;
+        this.animPhase = 0;
+        this.loader = (typeof THREE !== 'undefined' && THREE.GLTFLoader) ? new THREE.GLTFLoader() : null;
       }
+
+      init() {
+        scene.add(this.root);
+        this.buildFallbackAmaan();
+        this.autoLoadGLB();
+      }
+
+      setStatus(text) {
+        const p1 = document.getElementById('glb-status-pill');
+        const p2 = document.getElementById('voice-modal-glb-status');
+        if (p1) p1.textContent = text;
+        if (p2) p2.textContent = text;
+      }
+
+      buildFallbackAmaan() {
+        this.modelContainer.clear();
+        const g = new THREE.Group();
+        const jacketMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+        const jeansMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a077 });
+        const hairMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
+        const accentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+        const legGeo = new THREE.BoxGeometry(0.18, 0.72, 0.18);
+        const legL = new THREE.Group(); legL.position.set(-0.12, 0.72, 0);
+        const legLM = new THREE.Mesh(legGeo, jeansMat); legLM.position.y = -0.36; legL.add(legLM);
+        const legR = new THREE.Group(); legR.position.set(0.12, 0.72, 0);
+        const legRM = new THREE.Mesh(legGeo, jeansMat); legRM.position.y = -0.36; legR.add(legRM);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.26), jacketMat);
+        torso.position.y = 1.04;
+
+        const armGeo = new THREE.BoxGeometry(0.14, 0.56, 0.14);
+        const armL = new THREE.Group(); armL.position.set(-0.31, 1.32, 0);
+        const armLM = new THREE.Mesh(armGeo, jacketMat); armLM.position.y = -0.26; armL.add(armLM);
+        const armR = new THREE.Group(); armR.position.set(0.31, 1.32, 0);
+        const armRM = new THREE.Mesh(armGeo, jacketMat); armRM.position.y = -0.26; armR.add(armRM);
+        // Journalist press mic in right hand
+        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), hairMat);
+        mic.position.set(0, -0.52, -0.1); mic.rotation.x = -0.5;
+        const micTip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), accentMat);
+        micTip.position.set(0, -0.46, -0.2);
+        armR.add(mic, micTip);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.3), skinMat); head.position.y = 1.54;
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.32), hairMat); hair.position.y = 1.7;
+        // Headphones
+        const hpBand = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.04, 0.08), accentMat); hpBand.position.y = 1.74;
+        const hpL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.12), accentMat); hpL.position.set(-0.17, 1.55, 0);
+        const hpR = hpL.clone(); hpR.position.x = 0.17;
+
+        g.add(legL, legR, torso, armL, armR, head, hair, hpBand, hpL, hpR);
+        this.modelContainer.add(g);
+        this.fallbackParts = { legL, legR, armL, armR, group: g };
+        this.isCustomGLB = false;
+        this.setStatus('🧍 Amaan 3D: Stylized Fallback (Upload .GLB or Pick File)');
+      }
+
+      normalizeAndAttach(gltfScene, label) {
+        this.modelContainer.clear();
+        const box = new THREE.Box3().setFromObject(gltfScene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const height = size.y > 0.001 ? size.y : 1;
+        const scale = 1.75 / height;
+        gltfScene.scale.setScalar(scale);
+
+        // Recompute box after scaling so feet sit at y=0 and centered X/Z
+        const box2 = new THREE.Box3().setFromObject(gltfScene);
+        const center = new THREE.Vector3();
+        box2.getCenter(center);
+        gltfScene.position.set(-center.x, -box2.min.y, -center.z);
+
+        // Brighten dark/PBR materials slightly for 3-light budget without shadow maps
+        gltfScene.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => {
+              if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.25);
+              if (m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.65);
+              if (m.emissive && m.color) {
+                m.emissive.copy(m.color).multiplyScalar(0.18);
+              }
+            });
+          }
+        });
+
+        this.modelContainer.add(gltfScene);
+        this.fallbackParts = null;
+        this.isCustomGLB = true;
+        this.setStatus(`✅ Amaan 3D Loaded: ${label}`);
+      }
+
+      autoLoadGLB() {
+        if (!this.loader) return;
+        const candidates = ['./amaan_mann_ki_raat_lowpoly.glb', './models/amaan_mann_ki_raat_lowpoly.glb'];
+        const tryNext = (idx) => {
+          if (idx >= candidates.length) return;
+          this.loader.load(
+            candidates[idx],
+            (gltf) => this.normalizeAndAttach(gltf.scene, candidates[idx]),
+            undefined,
+            () => tryNext(idx + 1)
+          );
+        };
+        tryNext(0);
+      }
+
+      loadLocalFile(file) {
+        if (!file || !this.loader) return;
+        const url = URL.createObjectURL(file);
+        this.loader.load(
+          url,
+          (gltf) => {
+            this.normalizeAndAttach(gltf.scene, file.name);
+            URL.revokeObjectURL(url);
+            showToast(`✅ Loaded ${file.name}!`);
+          },
+          undefined,
+          () => {
+            URL.revokeObjectURL(url);
+            showToast('❌ Could not parse .GLB file');
+          }
+        );
+      }
+
+      updateAnimation(dt, moving, sprinting) {
+        if (moving) {
+          this.animPhase += dt * (sprinting ? 14 : 9);
+          const bob = Math.abs(Math.sin(this.animPhase)) * (sprinting ? 0.08 : 0.045);
+          this.modelContainer.position.y = bob;
+          this.modelContainer.rotation.x = sprinting ? -0.1 : -0.04;
+          if (this.fallbackParts) {
+            const sw = Math.sin(this.animPhase) * (sprinting ? 0.75 : 0.45);
+            this.fallbackParts.legL.rotation.x = sw;
+            this.fallbackParts.legR.rotation.x = -sw;
+            this.fallbackParts.armL.rotation.x = -sw * 0.8;
+            this.fallbackParts.armR.rotation.x = sw * 0.4 - 0.25;
+          }
+        } else {
+          this.modelContainer.position.y *= 0.85;
+          this.modelContainer.rotation.x *= 0.85;
+          if (this.fallbackParts) {
+            this.fallbackParts.legL.rotation.x *= 0.85;
+            this.fallbackParts.legR.rotation.x *= 0.85;
+            this.fallbackParts.armL.rotation.x *= 0.85;
+            this.fallbackParts.armR.rotation.x *= 0.85;
+          }
+        }
+      }
+    }
+    const playerCharLoader = new PlayerCharacterLoader();
+
+    function toggleCameraMode() {
+      player.cameraMode = player.cameraMode === '1p' ? '3p' : '1p';
+      document.getElementById('btn-hud-cam').textContent = player.cameraMode === '1p' ? '📷 1P' : '📷 3P';
+      sound.playClick();
+      showToast(player.cameraMode === '3p' ? '📷 Third-Person View (Amaan 3D)' : '📷 First-Person Camcorder POV');
+    }
       root.add(sparkleGroup);
 
       const glow = new THREE.PointLight(0xff6b2b, 2.3, 16);
@@ -2219,8 +2271,38 @@
       }
 
       const bobY = moving ? Math.sin(player.bobTime) * (wantsSprint ? 0.075 : 0.04) : 0;
-      camera.position.set(player.x, player.y + bobY, player.z);
-      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      const show3P = (player.cameraMode === '3p' && !player.isHidden);
+      playerCharLoader.root.visible = show3P;
+
+      if (show3P) {
+        playerCharLoader.root.position.set(player.x, 0, player.z);
+        playerCharLoader.root.rotation.y = player.yaw + Math.PI;
+        playerCharLoader.updateAnimation(dt, moving, wantsSprint);
+
+        // Smooth third-person over-the-shoulder camera with wall-collision pull-in
+        const maxDist = 2.85;
+        const backX = Math.sin(player.yaw);
+        const backZ = Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw) * 0.42;
+        const rightZ = -Math.sin(player.yaw) * 0.42;
+        let camDist = maxDist;
+        for (let d = 0.5; d <= maxDist; d += 0.25) {
+          const tx = player.x + backX * d + rightX;
+          const tz = player.z + backZ * d + rightZ;
+          if (collidesWall(tx, tz, 0.3, false)) {
+            camDist = Math.max(0.45, d - 0.3);
+            break;
+          }
+        }
+        const camX = player.x + backX * camDist + rightX;
+        const camZ = player.z + backZ * camDist + rightZ;
+        const camY = Math.max(0.75, Math.min(3.5, 2.05 - player.pitch * 0.7 + bobY * 0.5));
+        camera.position.set(camX, camY, camZ);
+        camera.rotation.set(player.pitch * 0.65 - 0.08, player.yaw, 0, 'YXZ');
+      } else {
+        camera.position.set(player.x, player.y + bobY, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      }
     }
 
     function updateEnemy(dt, now) {
@@ -2557,9 +2639,13 @@
           elTouchInteract.className = 'min-w-[84px] h-12 px-3 rounded-2xl bg-zinc-900/85 border-2 border-zinc-600 text-zinc-400 font-black text-[11px] mono tracking-wide shadow-lg transition';
         }
       } else if (gameState === 'menu' || gameState === 'disclaimer') {
-        const t = now * 0.00025;
-        camera.position.set(Math.sin(t) * 4, 2.0, 26 + Math.cos(t) * 4);
-        camera.rotation.set(-0.06, Math.sin(t) * 0.3, 0, 'YXZ');
+        // Showcase Amaan's 3D model standing in the dimly lit foyer gently rotating
+        playerCharLoader.root.visible = true;
+        playerCharLoader.root.position.set(0, 0, 22.8);
+        playerCharLoader.root.rotation.y = now * 0.00075;
+        playerCharLoader.updateAnimation(dt, false, false);
+        camera.position.set(0, 1.45, 25.8);
+        camera.rotation.set(-0.08, 0, 0, 'YXZ');
       }
 
       renderer.render(scene, camera);
@@ -2653,6 +2739,7 @@
         if (e.code === 'KeyF') toggleFlashlight();
         if (e.code === 'KeyE') handleInteract();
         if (e.code === 'KeyQ') triggerCameraSnap();
+        if (e.code === 'KeyV') toggleCameraMode();
         if (e.code === 'KeyM') setScreen('phone');
         if (e.code === 'Escape') setScreen('paused');
       } else if ((gameState === 'paused' || gameState === 'phone') && (e.code === 'Escape' || e.code === 'KeyM')) {
@@ -2698,6 +2785,42 @@
     document.getElementById('btn-pause-voices').addEventListener('click', openVoiceModal);
     document.getElementById('btn-voices-close').addEventListener('click', () => { voiceEngine.stop(); elModalVoices.classList.add('hidden'); });
     document.getElementById('btn-voices-done').addEventListener('click', () => { voiceEngine.stop(); elModalVoices.classList.add('hidden'); });
+    document.getElementById('btn-voices-reprobe').addEventListener('click', () => voiceEngine.probeAll());
+
+    // Local .GLB Character File Pickers (Menu, Pause, Voices Modal)
+    ['input-glb-menu', 'input-glb-pause', 'input-glb-voices'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) playerCharLoader.loadLocalFile(e.target.files[0]);
+      });
+    });
+
+    // Audio Mute, Touch UI, Brightness & Camera Toggle Wiring
+    function toggleMute() {
+      sound.setMuted(!sound.muted);
+      if (sound.muted) voiceEngine.stop();
+      const txt = sound.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
+      document.getElementById('btn-menu-mute').textContent = txt;
+      document.getElementById('btn-pause-mute').textContent = txt;
+    }
+    document.getElementById('btn-menu-mute').addEventListener('click', toggleMute);
+    document.getElementById('btn-pause-mute').addEventListener('click', toggleMute);
+
+    function toggleTouchUI() {
+      touchUIEnabled = !touchUIEnabled;
+      syncTouchUIButtons();
+    }
+    document.getElementById('btn-menu-touch').addEventListener('click', toggleTouchUI);
+    document.getElementById('btn-pause-touch').addEventListener('click', toggleTouchUI);
+
+    const bSlider = document.getElementById('brightness-slider');
+    const bVal = document.getElementById('brightness-val');
+    bSlider.addEventListener('input', () => {
+      bVal.textContent = bSlider.value + '%';
+      if (ambientLight) ambientLight.intensity = (Number(bSlider.value) / 100) * 0.85;
+    });
+
+    document.getElementById('btn-hud-cam').addEventListener('click', toggleCameraMode);
 
     const vSlider = document.getElementById('voice-vol-slider');
     const vVal = document.getElementById('voice-vol-val');
