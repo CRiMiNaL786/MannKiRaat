@@ -9,10 +9,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>MANN KI RAAT — Tamasha Mahal</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Clean ES Module Import Map for Three.js r160 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -36,7 +46,7 @@
     }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    /* Lightweight VHS Scanlines & Vignette */
+    /* Lightweight VHS Scanlines & Vignettes */
     .scanlines {
       position: fixed; inset: 0; pointer-events: none; z-index: 10;
       background: repeating-linear-gradient(
@@ -44,7 +54,7 @@
         transparent 0px, transparent 2px,
         rgba(0,0,0,0.16) 3px, rgba(0,0,0,0.16) 4px
       );
-      opacity: 0.3;
+      opacity: 0.28;
     }
     .vhs-vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 11;
@@ -136,7 +146,6 @@
       touch-action: none;
     }
 
-    /* Scrollable modals */
     .scroll-touch {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -155,6 +164,12 @@
   </style>
 </head>
 <body>
+
+  <!-- Hidden Runtime Error Banner (only appears on uncaught JS errors) -->
+  <div id="runtime-error-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[2000] max-w-[94vw] w-max bg-red-950/95 border border-red-500 text-red-100 rounded-xl px-3.5 py-2 flex items-center gap-3 shadow-2xl text-xs mono">
+    <span id="runtime-error-text" class="truncate max-w-[75vw]">Runtime error</span>
+    <button id="btn-dismiss-error" class="px-2 py-0.5 rounded bg-red-800 hover:bg-red-700 text-white font-bold">✕</button>
+  </div>
 
   <!-- 3D WebGL Viewport -->
   <div id="game-container"></div>
@@ -181,12 +196,12 @@
       </div>
       <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">DISCLAIMER</h1>
       <p class="text-zinc-300 text-sm leading-relaxed">
-        <strong class="text-white">Mann Ki Raat</strong> is a purely fictional horror-comedy stealth parody set in <span class="text-amber-400 font-semibold">Tamasha Mahal</span>. All characters, dialogues, and events are exaggerated satire.
+        <strong class="text-white">Mann Ki Raat</strong> is a purely fictional horror-comedy stealth parody starring <span class="text-sky-400 font-semibold">Amaan</span> inside <span class="text-amber-400 font-semibold">Tamasha Mahal</span>. All characters, dialogues, and events are exaggerated satire.
       </p>
       <div class="bg-emerald-950/35 border border-emerald-800/50 rounded-xl p-3 text-xs text-emerald-200 text-left space-y-1">
-        <div><strong>📸 Camera Flash Stun:</strong> Hit <strong>SNAP</strong> (or <span class="mono">Q</span>) to make Mitraman stop &amp; pose for 5 seconds!</div>
-        <div><strong>🗺️ Full Pause Map:</strong> Tap <strong>Pause</strong> for a full blueprint map &amp; room directory.</div>
-        <div><strong>📱 Live Phone:</strong> Check <strong>MSG</strong> for WhatsApp &amp; Chief News Editor updates!</div>
+        <div><strong>📸 Camera Flash Stun:</strong> Tap <strong>SNAP</strong> (or <span class="mono">Q</span>) to make Mitraman stop &amp; pose for 5 seconds!</div>
+        <div><strong>🗺️ Full Pause Map:</strong> Tap <strong>⏸ MAP</strong> for a tactical blueprint &amp; room directory.</div>
+        <div><strong>📱 Live Phone:</strong> Check <strong>📱 MSG</strong> for WhatsApp &amp; Chief News Editor updates!</div>
       </div>
       <button id="btn-disclaimer-continue" class="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-black font-extrabold tracking-wide transition shadow-lg shadow-amber-500/20">
         CONTINUE
@@ -195,8 +210,8 @@
   </div>
 
   <!-- 2. MAIN MENU SCREEN -->
-  <div id="screen-menu" class="hidden fixed inset-0 z-[1050] bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 scroll-touch">
-    <div class="max-w-md w-full bg-zinc-950/92 border border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-2xl text-center space-y-4">
+  <div id="screen-menu" class="hidden fixed inset-0 z-[1050] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950/90 border border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-2xl text-center space-y-4">
       <div class="space-y-1">
         <div class="flex items-center justify-center gap-2 text-[11px] mono text-red-400 tracking-widest uppercase">
           <span class="w-2.5 h-2.5 rounded-full bg-red-500 rec-dot"></span>
@@ -211,7 +226,7 @@
       </div>
 
       <button id="btn-play" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-black font-black text-base sm:text-lg tracking-wide transition shadow-lg shadow-amber-500/25">
-        ▶ PLAY MISSION
+        ▶ PLAY AS AMAAN
       </button>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -232,8 +247,9 @@
           🕹️ Touch UI: ON
         </button>
       </div>
+
       <div id="glb-status-pill" class="text-[11px] mono text-sky-300/90 bg-sky-950/35 border border-sky-800/50 rounded-xl px-3 py-1.5">
-        🧍 Amaan 3D: Checking amaan_mann_ki_raat_lowpoly.glb...
+        🧍 Amaan 3D: Stylized Fallback Ready
       </div>
 
       <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5 text-left">
@@ -255,16 +271,16 @@
       </div>
       <ul class="text-xs sm:text-sm text-zinc-300 space-y-2 leading-relaxed">
         <li><strong class="text-white">Goal:</strong> Play as <span class="text-sky-400 font-bold">Amaan</span>, collect <span class="text-amber-400 font-bold">3 Golden Tapes</span> in the Press Hall, Grand Library, and Chai Lounge, then escape via the North <span class="text-emerald-400 font-bold">Exit Gate</span>.</li>
-        <li><strong class="text-sky-400">📷 1P / 3P View:</strong> Tap <strong>📷 1P/3P</strong> (or press <span class="mono bg-zinc-800 px-1 rounded">V</span>) to switch between Camcorder POV and Third-Person over-the-shoulder view of Amaan's 3D character!</li>
+        <li><strong class="text-sky-400">📷 1P / 3P View:</strong> Tap <strong>📷 1P/3P</strong> (or press <span class="mono bg-zinc-800 px-1 rounded">V</span>) to switch between Camcorder POV and Third-Person over-the-shoulder view of Amaan!</li>
         <li><strong class="text-sky-400">📸 SNAP Camera Stun:</strong> Tap <strong>SNAP</strong> (or <span class="mono bg-zinc-800 px-1 rounded">Q</span> / Right-Click) while facing Mitraman to stun him into a 5-second photo-posing session! (10s recharge).</li>
         <li><strong class="text-emerald-400">2 Safe Rooms:</strong> Duck into the glowing green <strong>Chai Safe Room</strong> or <strong>No-Camera Safe Room</strong>. Mitraman is blocked outside &amp; Stamina regens 2.5x faster.</li>
-        <li><strong class="text-amber-300">🗺️ Tactical Map &amp; 📱 Phone:</strong> Tap <strong>Pause</strong> for the full blueprint map &amp; room guide, or tap <strong>📱 MSG</strong> (<span class="mono bg-zinc-800 px-1 rounded">M</span>) for WhatsApp &amp; Editor tips!</li>
+        <li><strong class="text-amber-300">🗺️ Tactical Map &amp; 📱 Phone:</strong> Tap <strong>⏸ MAP</strong> (<span class="mono bg-zinc-800 px-1 rounded">M</span> / <span class="mono bg-zinc-800 px-1 rounded">Esc</span>) for the full blueprint map, or tap <strong>📱 MSG</strong> (<span class="mono bg-zinc-800 px-1 rounded">P</span>) for WhatsApp &amp; Editor tips!</li>
       </ul>
       <button id="btn-howto-ok" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold">GOT IT</button>
     </div>
   </div>
 
-  <!-- VOICE PACK MANAGER MODAL (GitHub audio/ + Local File Tester) -->
+  <!-- VOICE PACK MANAGER MODAL -->
   <div id="modal-voices" class="hidden fixed inset-0 z-[1160] bg-black/88 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="max-w-lg w-full max-h-[90vh] bg-zinc-950 border border-amber-500/40 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/70">
@@ -276,7 +292,6 @@
       </div>
 
       <div class="p-4 scroll-touch flex-1 space-y-3">
-        <!-- Master Voice Volume Slider -->
         <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5">
           <div class="flex justify-between items-center text-xs mono text-zinc-300">
             <span>VOICE VOLUME</span>
@@ -286,23 +301,10 @@
         </div>
 
         <div class="text-[11px] text-zinc-300 leading-snug bg-zinc-900/60 border border-zinc-800 rounded-xl p-2.5 space-y-1">
-          <div><strong class="text-emerald-400">GitHub Pages Tip:</strong> Filenames are <strong>case-sensitive</strong>! Put lowercase files like <span class="mono text-white">patrol1.mp3</span>, <span class="mono text-white">giveup1.mp3</span>, <span class="mono text-white">chase1.mp3</span> inside an <span class="mono text-emerald-400">audio/</span> folder next to <span class="mono text-white">index.html</span> (both <span class="mono">.mp3</span> &amp; <span class="mono">.m4a</span> are auto-probed).</div>
+          <div><strong class="text-emerald-400">GitHub Pages Tip:</strong> Filenames are <strong>case-sensitive</strong>! Put lowercase files (<span class="mono text-white">patrol1.m4a</span>, <span class="mono text-white">giveup1.mp3</span>, etc.) inside an <span class="mono text-emerald-400">audio/</span> folder next to <span class="mono text-white">index.html</span>.</div>
           <div>Or tap <strong class="text-amber-300">📂 Pick File</strong> below to test any local clip right now!</div>
         </div>
 
-        <!-- Local .GLB Loader Shortcut -->
-        <div class="bg-sky-950/35 border border-sky-800/60 rounded-xl p-2.5 flex items-center justify-between gap-2">
-          <div class="text-[11px] text-sky-200">
-            <div class="font-bold">🧍 Amaan 3D Model (.GLB)</div>
-            <div id="voice-modal-glb-status" class="text-[10px] mono text-sky-300/80">Using procedural fallback</div>
-          </div>
-          <label class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer shrink-0">
-            🧍 Load .GLB
-            <input id="input-glb-voices" type="file" accept=".glb,.gltf" class="hidden" />
-          </label>
-        </div>
-
-        <!-- Dynamic Voice Slots Container -->
         <div id="voice-slots-list" class="space-y-2"></div>
       </div>
 
@@ -317,13 +319,14 @@
   <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col justify-between">
     <!-- Top Row -->
     <div class="flex justify-between items-start gap-1.5">
-      <!-- Top-Left: REC + Signal + Compact Minimap -->
+      <!-- Top-Left: REC + Battery + Signal + Compact Minimap -->
       <div class="flex flex-col gap-1.5">
         <div class="bg-black/68 border border-white/15 rounded-xl px-2.5 py-1.5 space-y-0.5">
           <div class="flex items-center gap-1.5 mono text-[11px] sm:text-xs font-bold text-white">
             <span class="w-2 h-2 rounded-full bg-red-600 rec-dot"></span>
             <span>REC</span>
             <span id="hud-timer" class="text-zinc-300">00:00:00</span>
+            <span class="text-emerald-400 text-[10px] ml-1">🔋98%</span>
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-[9px] mono text-zinc-400">SIGNAL</span>
@@ -348,29 +351,32 @@
         </div>
       </div>
 
-      <!-- Top-Right: Objective + MSG + Pause + FS -->
+      <!-- Top-Right: Objective + Controls + Live Room Info -->
       <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
-        <div class="flex flex-wrap justify-end items-center gap-1.5">
-          <div class="bg-black/68 border border-white/15 rounded-xl px-2.5 py-1 text-right">
+        <div class="flex flex-wrap justify-end items-center gap-1">
+          <div class="bg-black/68 border border-white/15 rounded-xl px-2 py-1 text-right">
             <div class="text-[8px] mono uppercase tracking-widest text-zinc-400">OBJECTIVE</div>
             <div id="hud-objective" class="text-[11px] sm:text-xs font-extrabold text-amber-400">Tapes: 0/3</div>
           </div>
 
-          <!-- Glowing Phone MSG Button -->
-          <button id="btn-hud-msg" title="Open Phone Messages (M)" class="relative bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 rounded-xl px-2.5 py-2 text-[11px] mono font-extrabold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.35)]">
+          <button id="btn-hud-msg" title="Open Phone Messages (P)" class="relative bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 rounded-xl px-2 py-2 text-[11px] mono font-extrabold text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.35)]">
             📱 MSG
             <span id="msg-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border border-white animate-pulse">0</span>
           </button>
 
-          <!-- 1P / 3P Camera Toggle Button -->
-          <button id="btn-hud-cam" title="Toggle 1st / 3rd Person Camera (V)" class="bg-sky-950/90 hover:bg-sky-900 border border-sky-400/70 rounded-xl px-2.5 py-2 text-[11px] mono font-extrabold text-sky-300">
+          <button id="btn-hud-cam" title="Toggle 1P / 3P Camera (V)" class="bg-sky-950/90 hover:bg-sky-900 border border-sky-400/70 rounded-xl px-2 py-2 text-[11px] mono font-extrabold text-sky-300">
             📷 1P
           </button>
 
-          <button id="btn-hud-fs" title="Fullscreen" class="bg-black/75 hover:bg-zinc-800 border border-white/15 rounded-xl px-2.5 py-2 text-xs mono font-bold text-white">
+          <button id="btn-hud-touch" title="Toggle Touch Controls" class="bg-zinc-900/90 hover:bg-zinc-800 border border-amber-500/50 rounded-xl px-2 py-2 text-[10px] mono font-bold text-amber-300">
+            🕹️ ON
+          </button>
+
+          <button id="btn-hud-fs" title="Fullscreen" class="bg-black/75 hover:bg-zinc-800 border border-white/15 rounded-xl px-2 py-2 text-xs mono font-bold text-white">
             ⛶
           </button>
-          <button id="btn-hud-pause" title="Pause & Map (Esc)" class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 rounded-xl px-2.5 py-2 text-xs mono font-extrabold text-amber-300">
+
+          <button id="btn-hud-pause" title="Pause & Map (M / Esc)" class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 rounded-xl px-2 py-2 text-xs mono font-extrabold text-amber-300">
             ⏸ MAP
           </button>
         </div>
@@ -378,7 +384,7 @@
         <!-- LIVE ROOM PILL + 1-LINE DESCRIPTION -->
         <div id="room-info-card" class="max-w-[215px] sm:max-w-[290px] bg-black/72 border border-amber-400/40 rounded-xl px-2.5 py-1.5 text-right shadow-lg pointer-events-none">
           <div id="hud-room-name" class="text-[11px] sm:text-xs mono font-black text-amber-300 tracking-wide">
-            📍 GRAND CORRIDOR
+            🏛️ GRAND CORRIDOR
           </div>
           <div id="hud-room-desc" class="text-[9px] sm:text-[10px] text-zinc-300 leading-tight mt-0.5">
             Red carpet runway of Tamasha Mahal. Watch out for Mitraman!
@@ -419,7 +425,7 @@
       <span id="subtitle-text" class="text-zinc-100 text-xs italic"></span>
     </div>
 
-    <!-- Bottom Center: Compact Stamina Bar (Raised slightly on portrait to avoid overlaps) -->
+    <!-- Bottom Center: Compact Stamina Bar -->
     <div class="fixed bottom-[136px] sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 w-32 sm:w-44">
       <div id="hud-hidden-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 mono text-[10px] font-bold">
         <span>●</span> HIDDEN
@@ -449,7 +455,6 @@
     </div>
 
     <div id="action-pad" class="flex flex-col items-end gap-2">
-      <!-- Top Row: USE + SNAP -->
       <div class="flex gap-2">
         <button id="touch-snap" class="relative overflow-hidden w-[72px] h-12 rounded-2xl bg-sky-500/30 border-2 border-sky-400 text-sky-200 font-black text-[11px] mono shadow-lg flex flex-col items-center justify-center">
           <span id="snap-btn-label" class="relative z-10">📸 SNAP</span>
@@ -459,7 +464,6 @@
           USE
         </button>
       </div>
-      <!-- Bottom Row: FLASH + RUN -->
       <div class="flex gap-2">
         <button id="touch-flash" class="w-[72px] h-12 rounded-2xl bg-amber-500/30 border-2 border-amber-400 text-amber-300 font-extrabold text-[11px] mono shadow-lg">
           FLASH
@@ -474,7 +478,6 @@
   <!-- 4. PAUSE MENU WITH FULL INTERACTIVE MAP & ROOM DIRECTORY -->
   <div id="screen-pause" class="hidden fixed inset-0 z-[1060] bg-black/88 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div class="max-w-2xl w-full max-h-[94vh] bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
-      <!-- Header -->
       <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 bg-zinc-900/60">
         <div>
           <h2 class="text-base sm:text-lg font-black text-white tracking-tight">TAMASHA MAHAL — TACTICAL PAUSE</h2>
@@ -485,7 +488,6 @@
         </button>
       </div>
 
-      <!-- Tabs -->
       <div class="flex border-b border-zinc-800 bg-zinc-950 text-xs font-extrabold mono">
         <button id="tab-map" class="flex-1 py-2.5 text-amber-400 border-b-2 border-amber-400 bg-amber-500/10">
           🗺️ FULL MANSION MAP
@@ -495,19 +497,16 @@
         </button>
       </div>
 
-      <!-- Scrollable Body -->
       <div class="p-3.5 sm:p-4 scroll-touch flex-1 space-y-4">
-        <!-- TAB 1: FULL BLUEPRINT MAP + LEGEND + ROOM DIRECTORY -->
         <div id="pause-panel-map" class="space-y-4">
           <div class="flex flex-col sm:flex-row gap-3 items-center sm:items-start">
             <div class="w-full max-w-[320px] aspect-square bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 shrink-0">
               <canvas id="full-map-canvas" width="460" height="460" class="w-full h-full rounded-lg bg-zinc-950"></canvas>
             </div>
-            <!-- Visual Legend -->
             <div class="flex-1 w-full bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 space-y-2 text-xs">
               <div class="font-black text-amber-400 mono text-[11px] uppercase tracking-wider">Map Legend</div>
               <div class="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-[11px] text-zinc-200">
-                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white inline-block border border-sky-400"></span> You (Live Direction)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white inline-block border border-sky-400"></span> Amaan (Live Direction)</div>
                 <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Mitraman (Live Radar)</div>
                 <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Golden Interview Tape</div>
                 <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Safe Room (No Cameras)</div>
@@ -520,14 +519,12 @@
             </div>
           </div>
 
-          <!-- Room Directory -->
           <div class="space-y-2">
             <div class="font-black text-zinc-200 mono text-xs uppercase tracking-wider">Room Directory &amp; Tactical Intel</div>
             <div id="room-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
         </div>
 
-        <!-- TAB 2: CONTROLS & SETTINGS -->
         <div id="pause-panel-settings" class="hidden space-y-3">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button id="btn-pause-mute" class="py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs">🔊 Audio: ON</button>
@@ -542,7 +539,7 @@
             <div class="font-bold text-amber-400 mono">DESKTOP CONTROLS</div>
             <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">WASD</span> Move · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Mouse</span> Look · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Shift</span> Sprint</div>
             <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">E</span> Hide / Grab · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">F</span> Flashlight · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Q</span> / Right-Click: 📸 Camera Stun</div>
-            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">V</span> Toggle 1P / 3P Camera · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> Phone · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">V</span> Toggle 1P / 3P · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">P</span> Phone · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> / <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
           </div>
           <button id="btn-pause-menu" class="w-full py-3 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-red-200 font-bold text-xs">
             EXIT TO MAIN MENU
@@ -555,16 +552,13 @@
   <!-- 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR) -->
   <div id="screen-phone" class="hidden fixed inset-0 z-[1080] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="max-w-md w-full h-[86vh] max-h-[640px] bg-zinc-950 border-2 border-zinc-700 rounded-[28px] flex flex-col shadow-2xl overflow-hidden">
-      <!-- Phone Status Bar -->
       <div class="px-4 py-2 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] mono text-zinc-300">
         <span class="font-bold text-emerald-400">WhatsApp · Tamasha 5G</span>
         <button id="btn-phone-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">✕ CLOSE</button>
       </div>
 
-      <!-- Chat Selector Tabs -->
       <div id="phone-chat-tabs" class="flex gap-1.5 p-2 bg-zinc-900/70 border-b border-zinc-800 overflow-x-auto shrink-0"></div>
 
-      <!-- Active Chat Header -->
       <div class="px-4 py-2 bg-emerald-950/40 border-b border-zinc-800 flex items-center justify-between">
         <div>
           <div id="phone-active-name" class="text-sm font-black text-white">Chief News Editor</div>
@@ -573,10 +567,8 @@
         <span id="phone-active-avatar" class="text-2xl">📺</span>
       </div>
 
-      <!-- Messages List -->
       <div id="phone-messages" class="flex-1 p-3 space-y-2.5 scroll-touch bg-[#0b141a]"></div>
 
-      <!-- Quick Reply Bar -->
       <div class="p-2.5 bg-zinc-900 border-t border-zinc-800 space-y-1.5">
         <div class="text-[9px] mono text-zinc-400 uppercase tracking-wider">1-Tap Quick Replies</div>
         <div id="phone-quick-replies" class="flex flex-wrap gap-1.5"></div>
@@ -620,9 +612,90 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import * as THREE from 'three';
+
     // =========================================================================
-    // 0. CUSTOM MITRAMAN VOICE CONFIG (Auto-probes audio/ and root, .mp3 & .m4a)
+    // 0. RUNTIME ERROR BANNER (NEVER FAILS SILENTLY)
+    // =========================================================================
+    const errBanner = document.getElementById('runtime-error-banner');
+    const errText = document.getElementById('runtime-error-text');
+    function showRuntimeError(msg) {
+      errText.textContent = String(msg || 'Unknown error');
+      errBanner.classList.remove('hidden');
+    }
+    window.addEventListener('error', (e) => showRuntimeError(e.message || 'Script error'));
+    window.addEventListener('unhandledrejection', (e) => showRuntimeError(e.reason?.message || e.reason || 'Promise rejected'));
+    document.getElementById('btn-dismiss-error').addEventListener('click', () => errBanner.classList.add('hidden'));
+
+    // =========================================================================
+    // 1. GLOBAL STATE & WEB AUDIO SYNTH SFX ENGINE
+    // =========================================================================
+    const isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    let touchUIEnabled = true;
+    let gameState = 'disclaimer';
+
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      }
+      setMuted(m) { this.muted = m; }
+      tone(freq, type, dur, vol = 0.12, endFreq = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + dur);
+        } catch (e) {}
+      }
+      playClick() { this.tone(680, 'triangle', 0.05, 0.08, 420); }
+      playCreak() { this.tone(180, 'sawtooth', 0.22, 0.06, 95); }
+      playFootstep(sprint, vol = 0.08) { this.tone(sprint ? 115 : 85, 'sine', 0.07, vol, 40); }
+      playHeartbeat(intensity) { this.tone(62, 'sine', 0.14, 0.05 + intensity * 0.18, 34); }
+      playTapeChime() {
+        this.tone(523, 'triangle', 0.12, 0.12);
+        setTimeout(() => this.tone(659, 'triangle', 0.14, 0.12), 90);
+        setTimeout(() => this.tone(784, 'triangle', 0.22, 0.14), 180);
+      }
+      playSafeChime() {
+        this.tone(440, 'sine', 0.14, 0.1);
+        setTimeout(() => this.tone(660, 'sine', 0.2, 0.1), 100);
+      }
+      playChaseSting() { this.tone(190, 'sawtooth', 0.35, 0.14, 75); }
+      playCameraShutter(hit) {
+        this.tone(1400, 'square', 0.04, 0.1, 300);
+        if (hit) setTimeout(() => this.tone(880, 'triangle', 0.22, 0.14, 1320), 60);
+      }
+      playCameraScare() {
+        this.tone(140, 'sawtooth', 0.55, 0.22, 50);
+        this.tone(420, 'square', 0.45, 0.16, 120);
+      }
+      playWhatsAppPing() {
+        this.tone(920, 'sine', 0.08, 0.09);
+        setTimeout(() => this.tone(1240, 'sine', 0.12, 0.09), 75);
+      }
+    }
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 2. BULLETPROOF MITRAMAN VOICE ENGINE (Web Audio + HTMLAudio Fallback)
     // =========================================================================
     const VOICE_CONFIG = {
       patrol: {
@@ -630,13 +703,8 @@
         priority: 1,
         cooldown: 8.0,
         spatial: true,
-        expectedPath: 'audio/patrol1.mp3',
-        files: [
-          './audio/patrol1.mp3', './audio/patrol1.m4a',
-          './audio/shloka.mp3', './audio/shloka.m4a',
-          './audio/videoplayback.m4a',
-          './patrol1.mp3', './patrol1.m4a', './videoplayback.m4a'
-        ],
+        expectedPath: 'audio/patrol1.m4a',
+        files: ['./audio/patrol1.m4a', './audio/patrol1.mp3', './patrol1.m4a', './patrol1.mp3'],
         subtitle: 'Angena gatram, nayanena vaktram, nyayena rajyam, lavanena bhojyam...'
       },
       chase: {
@@ -645,7 +713,7 @@
         cooldown: 6.0,
         spatial: true,
         expectedPath: 'audio/chase1.mp3',
-        files: ['./audio/chase1.mp3', './audio/chase1.m4a', './chase1.mp3', './chase1.m4a'],
+        files: ['./audio/chase1.mp3', './audio/chase1.m4a'],
         subtitle: 'Amaan beta, bhaag kahan rahe ho? Camera idhar ghumaao!'
       },
       giveup: {
@@ -654,11 +722,7 @@
         cooldown: 5.0,
         spatial: true,
         expectedPath: 'audio/giveup1.mp3',
-        files: [
-          './audio/giveup1.mp3', './audio/giveup1.m4a',
-          './audio/fakeer.mp3', './audio/fakeer.m4a',
-          './giveup1.mp3', './giveup1.m4a'
-        ],
+        files: ['./audio/giveup1.mp3', './audio/giveup1.m4a', './giveup1.mp3', './giveup1.m4a'],
         subtitle: 'Zyada se zyada ye mera kya kar lenge bhai? Hum to fakeer aadmi hain, jhola leke chal padenge ji!'
       },
       pose: {
@@ -667,7 +731,7 @@
         cooldown: 1.5,
         spatial: false,
         expectedPath: 'audio/pose1.mp3',
-        files: ['./audio/pose1.mp3', './audio/pose1.m4a', './pose1.mp3', './pose1.m4a'],
+        files: ['./audio/pose1.mp3', './audio/pose1.m4a'],
         subtitle: 'Amaan! Angle sahi rakho bhai! Left profile best hai, ek aur click! 📸'
       },
       caught: {
@@ -676,14 +740,11 @@
         cooldown: 1.0,
         spatial: false,
         expectedPath: 'audio/caught1.mp3',
-        files: ['./audio/caught1.mp3', './audio/caught1.m4a', './caught1.mp3', './caught1.m4a'],
+        files: ['./audio/caught1.mp3', './audio/caught1.m4a'],
         subtitle: 'Amaan! Interview cancelled! Camera idhar laao!'
       }
     };
 
-    // =========================================================================
-    // 2B. BULLETPROOF WEB AUDIO VOICE ENGINE (fetch + decodeAudioData + fallback)
-    // =========================================================================
     class MitramanVoiceEngine {
       constructor() {
         this.masterVol = 1.0;
@@ -694,7 +755,6 @@
         this.currentGain = null;
         this.fallbackAudio = new Audio();
         this.lastPlayed = {};
-        // category -> { url, arrayBuffer, audioBuffer, sourceType }
         this.slots = {};
 
         Object.keys(VOICE_CONFIG).forEach(cat => {
@@ -704,8 +764,8 @@
 
         this.fallbackAudio.addEventListener('ended', () => this._clearActive());
         this.fallbackAudio.addEventListener('error', () => this._clearActive());
-
-        this.probeAll();
+        // Non-blocking background probe
+        setTimeout(() => this.probeAll(), 150);
       }
 
       _clearActive() {
@@ -718,12 +778,9 @@
 
       unlock() {
         sound.unlock();
-        // Decode any fetched ArrayBuffers once AudioContext is unlocked
         Object.keys(this.slots).forEach(cat => {
           const s = this.slots[cat];
-          if (s.arrayBuffer && !s.audioBuffer && sound.ctx) {
-            this._decodeSlot(cat);
-          }
+          if (s.arrayBuffer && !s.audioBuffer && sound.ctx) this._decodeSlot(cat);
         });
       }
 
@@ -731,10 +788,8 @@
         const s = this.slots[cat];
         if (!s.arrayBuffer || !sound.ctx) return;
         try {
-          const copy = s.arrayBuffer.slice(0);
-          s.audioBuffer = await sound.ctx.decodeAudioData(copy);
+          s.audioBuffer = await sound.ctx.decodeAudioData(s.arrayBuffer.slice(0));
         } catch (e) {
-          // Graceful fallback to HTMLAudioElement if codec fails decodeAudioData
           s.audioBuffer = null;
         }
       }
@@ -780,8 +835,7 @@
         if (!cfg || !cfg.spatial) return this.masterVol;
         if (dist <= 4) return this.masterVol;
         if (dist >= 24) return 0.12 * this.masterVol;
-        const t = (dist - 4) / 20;
-        return (1 - t * 0.88) * this.masterVol;
+        return (1 - ((dist - 4) / 20) * 0.88) * this.masterVol;
       }
 
       updateSpatialVolume(dist) {
@@ -799,12 +853,10 @@
         const slot = this.slots[cat];
         if (!cfg || !slot || !slot.url) return false;
         const now = performance.now() / 1000;
-
         if (!forceTest) {
           if (this.isPlaying && cfg.priority <= this.activePriority) return false;
           if (now - (this.lastPlayed[cat] || -99) < cfg.cooldown) return false;
         }
-
         sound.unlock();
         this.stop();
 
@@ -814,7 +866,6 @@
         this.isPlaying = true;
         const vol = Math.max(0, Math.min(1, forceTest ? this.masterVol : this.computeVolume(cat, dist)));
 
-        // Preferred path: Web Audio API AudioBufferSourceNode (bulletproof on Android Chrome)
         if (sound.ctx && slot.audioBuffer) {
           try {
             if (sound.ctx.state === 'suspended') sound.ctx.resume();
@@ -822,19 +873,14 @@
             src.buffer = slot.audioBuffer;
             const gain = sound.ctx.createGain();
             gain.gain.value = vol;
-            src.connect(gain);
-            gain.connect(sound.ctx.destination);
-            src.onended = () => {
-              if (this.currentSource === src) this._clearActive();
-            };
-            this.currentSource = src;
-            this.currentGain = gain;
+            src.connect(gain); gain.connect(sound.ctx.destination);
+            src.onended = () => { if (this.currentSource === src) this._clearActive(); };
+            this.currentSource = src; this.currentGain = gain;
             src.start(0);
             return true;
           } catch (e) {}
         }
 
-        // Fallback path: HTMLAudioElement
         try {
           this.fallbackAudio.src = slot.url;
           this.fallbackAudio.currentTime = 0;
@@ -849,9 +895,7 @@
       }
 
       stop() {
-        if (this.currentSource) {
-          try { this.currentSource.stop(); } catch (e) {}
-        }
+        if (this.currentSource) { try { this.currentSource.stop(); } catch (e) {} }
         try { this.fallbackAudio.pause(); this.fallbackAudio.currentTime = 0; } catch (e) {}
         this._clearActive();
       }
@@ -864,13 +908,13 @@
       Object.entries(VOICE_CONFIG).forEach(([cat, cfg]) => {
         const slot = voiceEngine.slots[cat];
         const loaded = slot && slot.url;
-        let statusHTML = '<span class="px-2 py-0.5 rounded-full bg-red-950/70 border border-red-700/60 text-red-300 text-[10px] font-bold mono">❌ Not found (404)</span>';
+        let statusHTML = '<span class="px-2 py-0.5 rounded-full bg-red-950/70 border border-red-700/60 text-red-300 text-[10px] font-bold mono">❌ Not found</span>';
         let pathText = cfg.expectedPath;
         if (slot.sourceType === 'local') {
           statusHTML = '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-bold mono">✅ Local File</span>';
           pathText = slot.name || 'Local audio file';
         } else if (slot.sourceType === 'github') {
-          statusHTML = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono">✅ Loaded</span>`;
+          statusHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono">✅ Loaded</span>';
           pathText = slot.url;
         }
 
@@ -887,7 +931,7 @@
           <div class="flex items-center gap-2">
             <button data-test="${cat}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold mono ${loaded ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}" ${loaded ? '' : 'disabled'}>▶ Test</button>
             <label class="flex-1 text-center px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 text-[11px] font-bold cursor-pointer">
-              📂 Pick File (.mp3/.m4a/.wav)
+              📂 Pick File (.mp3/.m4a/.wav/.ogg)
               <input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" data-pick="${cat}" class="hidden" />
             </label>
           </div>
@@ -896,21 +940,20 @@
       });
 
       list.querySelectorAll('[data-test]').forEach(btn => {
-        btn.onclick = () => {
-          sound.unlock();
-          voiceEngine.unlock();
+        btn.addEventListener('click', () => {
+          sound.unlock(); voiceEngine.unlock();
           voiceEngine.play(btn.dataset.test, 0, true);
-        };
+        });
       });
       list.querySelectorAll('[data-pick]').forEach(inp => {
-        inp.onchange = (e) => {
+        inp.addEventListener('change', (e) => {
           if (e.target.files && e.target.files[0]) voiceEngine.setLocalFile(inp.dataset.pick, e.target.files[0]);
-        };
+        });
       });
     }
 
     // =========================================================================
-    // 3. PROCEDURAL CANVAS TEXTURES (Distinct Floor & Wall Styles per Room)
+    // 3. PROCEDURAL CANVAS TEXTURES
     // =========================================================================
     function makeWallTex() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
@@ -954,7 +997,6 @@
         g.fillStyle = '#4c0519'; g.fillRect(0, 0, 128, 128);
         g.strokeStyle = '#ca8a04'; g.lineWidth = 4; g.strokeRect(8, 8, 112, 112);
       } else {
-        // Checkered marble
         g.fillStyle = '#27272a'; g.fillRect(0, 0, 128, 128);
         g.fillStyle = '#52525b'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
       }
@@ -1006,11 +1048,22 @@
       return new THREE.CanvasTexture(c);
     }
 
+    function makePortraitTex(title, bgHex) {
+      const c = document.createElement('canvas'); c.width = 160; c.height = 200;
+      const g = c.getContext('2d');
+      g.fillStyle = bgHex; g.fillRect(0, 0, 160, 200);
+      g.strokeStyle = '#d4a13e'; g.lineWidth = 10; g.strokeRect(5, 5, 150, 190);
+      // Stylized satirical silhouette
+      g.fillStyle = '#f97316'; g.fillRect(46, 108, 68, 72);
+      g.fillStyle = '#e5b890'; g.beginPath(); g.arc(80, 72, 26, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f8fafc'; g.beginPath(); g.arc(80, 86, 22, 0, Math.PI); g.fill();
+      g.fillStyle = '#fde047'; g.font = 'bold 13px JetBrains Mono, monospace'; g.textAlign = 'center';
+      g.fillText(title, 80, 182);
+      return new THREE.CanvasTexture(c);
+    }
+
     // =========================================================================
     // 4. 23x23 TAMASHA MAHAL MAP & EXACT ROOM DEFINITIONS
-    // 1=Wall, 0=Corridor Marble, 2=Red Carpet, 3=Press Studio, 4=Library Wood,
-    // 5=Chai Terracotta, 6=Banquet Royal, S=Chai Safe Room, Z=No-Camera Safe Room,
-    // P=Player, E=Exit Gate, T=Tape, W=Wardrobe, M=Mitraman
     // =========================================================================
     const TILE = 4.0;
     const WALL_H = 4.0;
@@ -1175,7 +1228,7 @@
     }
 
     // =========================================================================
-    // 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR) SYSTEM
+    // 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR)
     // =========================================================================
     const phoneState = {
       activeChat: 'editor',
@@ -1254,13 +1307,13 @@
         const btn = document.createElement('button');
         btn.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center gap-1.5 border ${active ? 'bg-emerald-600/30 border-emerald-400 text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-400'}`;
         btn.innerHTML = `<span>${c.avatar}</span><span>${c.name.split(' ')[0]}</span>${c.unread > 0 ? `<span class="px-1.5 rounded-full bg-red-600 text-white text-[9px]">${c.unread}</span>` : ''}`;
-        btn.onclick = () => {
+        btn.addEventListener('click', () => {
           phoneState.activeChat = id;
           phoneState.unreadTotal = Math.max(0, phoneState.unreadTotal - c.unread);
           c.unread = 0;
           updateMsgBadge();
           renderPhoneUI();
-        };
+        });
         tabsEl.appendChild(btn);
       });
 
@@ -1295,13 +1348,13 @@
         const b = document.createElement('button');
         b.className = 'px-2.5 py-1.5 rounded-full bg-zinc-800 hover:bg-emerald-700 border border-zinc-700 text-[11px] text-zinc-100 font-semibold transition';
         b.textContent = txt;
-        b.onclick = () => {
+        b.addEventListener('click', () => {
           const now = new Date();
           const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
           cur.messages.push({ sender: 'Amaan', text: txt, time: timeStr, fromMe: true });
           sound.playClick();
           renderPhoneUI();
-        };
+        });
         repEl.appendChild(b);
       });
     }
@@ -1318,7 +1371,7 @@
     }
 
     // =========================================================================
-    // 6. SCENE, LIGHTS, ROOM ARCHITECTURE & 3D PROPS
+    // 6. SCENE, LIGHTS (STRICTLY 3), MANSION & PROPS
     // =========================================================================
     let scene, camera, renderer, ambientLight, flashlight;
     let pendulumMesh = null, recLedMesh = null, globeMesh = null;
@@ -1330,7 +1383,7 @@
       yaw: 0, pitch: 0,
       stamina: 100,
       flashlightOn: true,
-      cameraMode: '1p', // '1p' or '3p'
+      cameraMode: '1p',
       snapCooldown: 0,
       isHidden: false,
       hiddenWardrobe: null,
@@ -1353,7 +1406,6 @@
     const PATROL_POINTS = [
       [9, 11], [4, 11], [4, 4], [4, 18], [11, 11], [18, 11], [18, 4], [18, 18], [15, 11]
     ];
-
     const SUBTITLES_PATROL = [
       "Amaan beta, bhaag kahan rahe ho?",
       "Amaan! Ek camera bite toh de do!",
@@ -1404,6 +1456,7 @@
     const elSubText = document.getElementById('subtitle-text');
     const elSignalBars = document.getElementById('signal-bars').children;
     const elSignalStatus = document.getElementById('signal-status');
+    const elTouchControls = document.getElementById('touch-controls');
     const elTouchInteract = document.getElementById('touch-interact');
     const elTouchSnap = document.getElementById('touch-snap');
     const elSnapLabel = document.getElementById('snap-btn-label');
@@ -1432,6 +1485,187 @@
       return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}:${String(ms).padStart(2, '0')}`;
     }
 
+    function syncTouchUIButtons() {
+      const show = touchUIEnabled && gameState === 'playing';
+      elTouchControls.classList.toggle('hidden', !show);
+      const label = touchUIEnabled ? '🕹️ Touch UI: ON' : '🕹️ Touch UI: OFF';
+      document.getElementById('btn-menu-touch').textContent = label;
+      document.getElementById('btn-pause-touch').textContent = label;
+      document.getElementById('btn-hud-touch').textContent = touchUIEnabled ? '🕹️ ON' : '🕹️ OFF';
+    }
+
+    // =========================================================================
+    // 7. AMAAN 3D CHARACTER LOADER (Safe Dynamic GLTFLoader + Fallback)
+    // =========================================================================
+    class PlayerCharacterLoader {
+      constructor() {
+        this.root = new THREE.Group();
+        this.modelContainer = new THREE.Group();
+        this.root.add(this.modelContainer);
+        this.fallbackParts = null;
+        this.animPhase = 0;
+        this.gltfLoader = null;
+      }
+
+      init() {
+        scene.add(this.root);
+        this.buildFallbackAmaan();
+        // Safely load GLTFLoader asynchronously so a CDN hiccup can NEVER crash the game
+        import('three/addons/loaders/GLTFLoader.js')
+          .then((mod) => {
+            if (mod && mod.GLTFLoader) {
+              this.gltfLoader = new mod.GLTFLoader();
+              this.autoLoadGLB();
+            }
+          })
+          .catch(() => {});
+      }
+
+      setStatus(text) {
+        const pill = document.getElementById('glb-status-pill');
+        if (pill) pill.textContent = text;
+      }
+
+      buildFallbackAmaan() {
+        this.modelContainer.clear();
+        const g = new THREE.Group();
+        const jacketMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+        const jeansMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a077 });
+        const hairMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
+        const accentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+        const legGeo = new THREE.BoxGeometry(0.18, 0.72, 0.18);
+        const legL = new THREE.Group(); legL.position.set(-0.12, 0.72, 0);
+        const legLM = new THREE.Mesh(legGeo, jeansMat); legLM.position.y = -0.36; legL.add(legLM);
+        const legR = new THREE.Group(); legR.position.set(0.12, 0.72, 0);
+        const legRM = new THREE.Mesh(legGeo, jeansMat); legRM.position.y = -0.36; legR.add(legRM);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.26), jacketMat);
+        torso.position.y = 1.04;
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.03), accentMat);
+        badge.position.set(0.12, 1.12, 0.14);
+
+        const armGeo = new THREE.BoxGeometry(0.14, 0.56, 0.14);
+        const armL = new THREE.Group(); armL.position.set(-0.31, 1.32, 0);
+        const armLM = new THREE.Mesh(armGeo, jacketMat); armLM.position.y = -0.26; armL.add(armLM);
+        const armR = new THREE.Group(); armR.position.set(0.31, 1.32, 0);
+        const armRM = new THREE.Mesh(armGeo, jacketMat); armRM.position.y = -0.26; armR.add(armRM);
+
+        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), hairMat);
+        mic.position.set(0, -0.52, -0.1); mic.rotation.x = -0.5;
+        const micTip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), accentMat);
+        micTip.position.set(0, -0.46, -0.2);
+        armR.add(mic, micTip);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.3), skinMat); head.position.y = 1.54;
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.32), hairMat); hair.position.y = 1.7;
+
+        g.add(legL, legR, torso, badge, armL, armR, head, hair);
+        this.modelContainer.add(g);
+        this.fallbackParts = { legL, legR, armL, armR };
+        this.setStatus('🧍 Amaan 3D: Stylized Fallback (Upload .GLB or Pick File)');
+      }
+
+      normalizeAndAttach(gltfScene, label) {
+        this.modelContainer.clear();
+        const box = new THREE.Box3().setFromObject(gltfScene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = 1.75 / (size.y > 0.001 ? size.y : 1);
+        gltfScene.scale.setScalar(scale);
+
+        const box2 = new THREE.Box3().setFromObject(gltfScene);
+        const center = new THREE.Vector3();
+        box2.getCenter(center);
+        gltfScene.position.set(-center.x, -box2.min.y, -center.z);
+
+        gltfScene.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => {
+              if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.25);
+              if (m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.65);
+              if (m.emissive && m.color) m.emissive.copy(m.color).multiplyScalar(0.18);
+            });
+          }
+        });
+
+        this.modelContainer.add(gltfScene);
+        this.fallbackParts = null;
+        this.setStatus(`✅ Amaan 3D Loaded: ${label}`);
+      }
+
+      autoLoadGLB() {
+        if (!this.gltfLoader) return;
+        const candidates = ['./amaan_mann_ki_raat_lowpoly.glb', './models/amaan_mann_ki_raat_lowpoly.glb'];
+        const tryNext = (idx) => {
+          if (idx >= candidates.length) return;
+          this.gltfLoader.load(
+            candidates[idx],
+            (gltf) => this.normalizeAndAttach(gltf.scene, candidates[idx]),
+            undefined,
+            () => tryNext(idx + 1)
+          );
+        };
+        tryNext(0);
+      }
+
+      loadLocalFile(file) {
+        if (!file) return;
+        if (!this.gltfLoader) { showToast('GLTF Loader unavailable offline'); return; }
+        const url = URL.createObjectURL(file);
+        this.gltfLoader.load(
+          url,
+          (gltf) => {
+            this.normalizeAndAttach(gltf.scene, file.name);
+            URL.revokeObjectURL(url);
+            showToast(`✅ Loaded ${file.name}!`);
+          },
+          undefined,
+          () => {
+            URL.revokeObjectURL(url);
+            showToast('❌ Could not parse .GLB file');
+          }
+        );
+      }
+
+      updateAnimation(dt, moving, sprinting) {
+        if (moving) {
+          this.animPhase += dt * (sprinting ? 14 : 9);
+          this.modelContainer.position.y = Math.abs(Math.sin(this.animPhase)) * (sprinting ? 0.08 : 0.045);
+          this.modelContainer.rotation.x = sprinting ? -0.1 : -0.04;
+          if (this.fallbackParts) {
+            const sw = Math.sin(this.animPhase) * (sprinting ? 0.75 : 0.45);
+            this.fallbackParts.legL.rotation.x = sw;
+            this.fallbackParts.legR.rotation.x = -sw;
+            this.fallbackParts.armL.rotation.x = -sw * 0.8;
+            this.fallbackParts.armR.rotation.x = sw * 0.4 - 0.25;
+          }
+        } else {
+          this.modelContainer.position.y *= 0.85;
+          this.modelContainer.rotation.x *= 0.85;
+          if (this.fallbackParts) {
+            this.fallbackParts.legL.rotation.x *= 0.85;
+            this.fallbackParts.legR.rotation.x *= 0.85;
+            this.fallbackParts.armL.rotation.x *= 0.85;
+            this.fallbackParts.armR.rotation.x *= 0.85;
+          }
+        }
+      }
+    }
+    const playerCharLoader = new PlayerCharacterLoader();
+
+    function toggleCameraMode() {
+      player.cameraMode = player.cameraMode === '1p' ? '3p' : '1p';
+      document.getElementById('btn-hud-cam').textContent = player.cameraMode === '1p' ? '📷 1P' : '📷 3P';
+      sound.playClick();
+      showToast(player.cameraMode === '3p' ? '📷 Third-Person View (Amaan 3D)' : '📷 First-Person Camcorder POV');
+    }
+
+    // =========================================================================
+    // 8. BUILD 3D MANSION, DETAILS & MITRAMAN
+    // =========================================================================
     function initThree() {
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x09070e);
@@ -1450,14 +1684,13 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       elContainer.appendChild(renderer.domElement);
 
-      // Minimal Dynamic Lights for 60 FPS Android
-      scene.add(new THREE.HemisphereLight(0xffe8c8, 0x2a2030, 0.8));
-      // Strictly 3 Dynamic Lights total for 60 FPS Android:
-      // 1) AmbientLight, 2) Player Flashlight, 3) Mitraman's Saffron PointLight
-      ambientLight = new THREE.AmbientLight(0xffe8c8, 0.92);
+      // STRICTLY 3 LIGHTS MAXIMUM:
+      // 1) AmbientLight
+      ambientLight = new THREE.AmbientLight(0xffe8c8, 1.05);
       scene.add(ambientLight);
 
-      flashlight = new THREE.SpotLight(0xfff4d6, 2.3, 30, Math.PI / 4.2, 0.55, 1.15);
+      // 2) Player Flashlight SpotLight
+      flashlight = new THREE.SpotLight(0xfff4d6, 2.4, 30, Math.PI / 4.2, 0.55, 1.15);
       flashlight.position.set(0.15, -0.1, 0);
       flashlight.target.position.set(0, -0.1, -1);
       camera.add(flashlight);
@@ -1465,8 +1698,10 @@
 
       buildInstancedMansion();
       buildRoomDetails();
-      buildMitraman();
+      buildMitraman(); // Adds Light #3: Mitraman's warm orange PointLight
       playerCharLoader.init();
+
+      window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1557,7 +1792,6 @@
       const bookMat = new THREE.MeshLambertMaterial({ map: makeBookshelfTex() });
       const pos = (r, c) => gridToWorld(r, c, { x: 0, z: 0 });
 
-      // Overhead Room Doorway Signboards
       const addDoorSign = (r, c, rotY, title, sub, bg, border, fg) => {
         const p = pos(r, c);
         const s = new THREE.Mesh(
@@ -1573,7 +1807,7 @@
       addDoorSign(18, 8, Math.PI * 0.5, "CHAI LOUNGE", "CHAI PE CHARCHA", "#431407", "#fb923c", "#fed7aa");
       addDoorSign(18, 14, -Math.PI * 0.5, "VIP BANQUET", "ROYAL DINING", "#4c0519", "#eab308", "#fef08a");
 
-      // 1. GRAND CORRIDOR: Hanging Chandeliers + Grandfather Clock
+      // Grand Corridor Chandeliers & Satirical Wall Portraits
       [[3, 11], [9, 11], [15, 11], [20, 11]].forEach(([r, c]) => {
         const p = pos(r, c);
         const g = new THREE.Group();
@@ -1590,6 +1824,16 @@
         scene.add(g);
       });
 
+      const p1 = pos(8, 9);
+      const port1 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({ map: makePortraitTex('MITRON VIP', '#3b0764') }));
+      port1.position.set(p1.x - 1.92, 2.2, p1.z); port1.rotation.y = Math.PI * 0.5;
+      scene.add(port1);
+
+      const p2 = pos(8, 13);
+      const port2 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({ map: makePortraitTex('CAMERA KING', '#451a03') }));
+      port2.position.set(p2.x + 1.92, 2.2, p2.z); port2.rotation.y = -Math.PI * 0.5;
+      scene.add(port2);
+
       const clkP = pos(14, 9);
       const clock = new THREE.Group();
       const cCase = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.8, 0.6), darkWood); cCase.position.y = 1.4;
@@ -1599,7 +1843,7 @@
       clock.position.set(clkP.x - 1.4, 0, clkP.z);
       scene.add(clock);
 
-      // 2. PRESS BRIEFING HALL (Northwest: r=1..6, c=1..6)
+      // Press Briefing Hall
       const pPod = pos(2, 4);
       const tvBack = new THREE.Mesh(
         new THREE.PlaneGeometry(5.6, 2.2),
@@ -1612,14 +1856,13 @@
       const podBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.9), teakMat); podBody.position.y = 0.6;
       pod.add(podBody);
       [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
-        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), new THREE.MeshBasicMaterial({ color: 0x111 }));
+        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), goldMat);
         mic.position.set(mx, 1.32, 0.25); mic.rotation.x = -0.35;
         pod.add(mic);
       });
       pod.position.set(pPod.x, 0, pPod.z);
       scene.add(pod);
 
-      // Press Chairs + Tripod Camera
       [[4, 2], [4, 5], [5, 2], [5, 5]].forEach(([r, c]) => {
         const p = pos(r, c);
         const ch = new THREE.Group();
@@ -1634,7 +1877,7 @@
       recLedMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 })); recLedMesh.position.set(0.15, 1.55, -0.36);
       tripod.add(leg, camBox, recLedMesh); tripod.position.set(camP.x, 0, camP.z); scene.add(tripod);
 
-      // 3. GRAND LIBRARY (Northeast: r=1..6, c=16..21)
+      // Grand Library
       [[1, 21], [3, 21], [5, 21], [1, 17], [1, 19]].forEach(([r, c]) => {
         const p = pos(r, c);
         const isNorth = r === 1 && c < 21;
@@ -1648,10 +1891,9 @@
       const dBase = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 0.9), teakMat); dBase.position.y = 0.4;
       const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.18), emeraldGlow); bLamp.position.set(-0.6, 1.02, -0.2);
       globeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshLambertMaterial({ color: 0x38bdf8 })); globeMesh.position.set(0.6, 1.12, -0.15);
-      const files = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.35), whiteCloth); files.position.set(0, 0.92, 0.15);
-      desk.add(dTop, dBase, bLamp, globeMesh, files); desk.position.set(deskP.x, 0, deskP.z); scene.add(desk);
+      desk.add(dTop, dBase, bLamp, globeMesh); desk.position.set(deskP.x, 0, deskP.z); scene.add(desk);
 
-      // 4. CHAI LOUNGE (Southwest: r=15..21, c=1..6)
+      // Chai Lounge
       const stallP = pos(17, 3);
       const stall = new THREE.Group();
       const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 1.1), teakMat); counter.position.y = 0.55;
@@ -1671,7 +1913,6 @@
       stall.position.set(stallP.x, 0, stallP.z);
       scene.add(stall);
 
-      // Tea Stools
       [[19, 2], [19, 4], [19, 5]].forEach(([r, c]) => {
         const p = pos(r, c);
         const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.55, 8), darkWood);
@@ -1679,7 +1920,7 @@
         scene.add(stool);
       });
 
-      // 5. VIP BANQUET HALL (Southeast: r=15..21, c=16..21)
+      // VIP Banquet Hall
       const banqP = pos(18, 18);
       const bTable = new THREE.Group();
       const tCloth = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 6.4), whiteCloth); tCloth.position.y = 0.86;
@@ -1690,17 +1931,11 @@
         const flame = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), bulbGlow); flame.position.set(0, 1.35, cz);
         candleFlames.push(flame);
         bTable.add(stick, flame);
-        // Gold plates
-        [-0.7, 0.7].forEach(px => {
-          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.03, 10), goldMat);
-          plate.position.set(px, 0.96, cz);
-          bTable.add(plate);
-        });
       });
       bTable.position.set(banqP.x, 0, banqP.z);
       scene.add(bTable);
 
-      // 6. TWO SAFE ROOMS (Glowing Green Archways & Cozy Interiors)
+      // Two Safe Rooms
       buildSafeRoomDecor(11, 5, 1, '☕ CHAI SAFE ROOM', 'NO CAMERAS ALLOWED');
       buildSafeRoomDecor(11, 17, -1, '📵 NO-CAMERA ZONE', 'MITRAMAN BLOCKED');
     }
@@ -1776,183 +2011,64 @@
       exitGate = { door, doorMat, signMat, x, z, unlocked: false };
     }
 
-    // =========================================================================
-    // 7B. AMAAN 3D CHARACTER LOADER (.GLB + Stylized Procedural Fallback)
-    // =========================================================================
-    class PlayerCharacterLoader {
-      constructor() {
-        this.root = new THREE.Group();
-        this.modelContainer = new THREE.Group();
-        this.root.add(this.modelContainer);
-        this.isCustomGLB = false;
-        this.fallbackParts = null;
-        this.animPhase = 0;
-        this.loader = (typeof THREE !== 'undefined' && THREE.GLTFLoader) ? new THREE.GLTFLoader() : null;
+    function buildMitraman() {
+      const root = new THREE.Group();
+      const kurtaMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      const jacketMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xdca57c });
+      const beardMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+      const glassMat = new THREE.MeshBasicMaterial({ color: 0x18181b });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+      const legGeo = new THREE.BoxGeometry(0.24, 0.9, 0.24);
+      const legL = new THREE.Group(); legL.position.set(-0.18, 0.9, 0);
+      const legLM = new THREE.Mesh(legGeo, kurtaMat); legLM.position.y = -0.45; legL.add(legLM);
+      const legR = new THREE.Group(); legR.position.set(0.18, 0.9, 0);
+      const legRM = new THREE.Mesh(legGeo, kurtaMat); legRM.position.y = -0.45; legR.add(legRM);
+
+      const body = new THREE.Group(); body.position.y = 0.9;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.95, 0.4), jacketMat); torso.position.y = 0.48;
+      const kurtaHem = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.35, 0.36), kurtaMat); kurtaHem.position.y = -0.05;
+      body.add(torso, kurtaHem);
+
+      const armGeo = new THREE.BoxGeometry(0.18, 0.76, 0.18);
+      const armL = new THREE.Group(); armL.position.set(-0.46, 0.88, 0);
+      const armLM = new THREE.Mesh(armGeo, kurtaMat); armLM.position.y = -0.35; armL.add(armLM);
+      const armR = new THREE.Group(); armR.position.set(0.46, 0.88, 0);
+      const armRM = new THREE.Mesh(armGeo, kurtaMat); armRM.position.y = -0.35; armR.add(armRM);
+      const micStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 6), glassMat); micStick.position.set(0, -0.7, 0.12); micStick.rotation.x = 0.5;
+      const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), goldMat); micHead.position.set(0, -0.6, 0.28);
+      armR.add(micStick, micHead);
+      body.add(armL, armR);
+
+      const headGroup = new THREE.Group(); headGroup.position.y = 1.18;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.42), skinMat);
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.44), beardMat); hair.position.y = 0.24;
+      const beard = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.26), beardMat); beard.position.set(0, -0.16, 0.12);
+      const glL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.04), glassMat); glL.position.set(-0.1, 0.05, 0.22);
+      const glR = glL.clone(); glR.position.x = 0.1;
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.05), eyeMat); eyeL.position.set(-0.1, 0.05, 0.23);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
+      headGroup.add(head, hair, beard, glL, glR, eyeL, eyeR);
+      body.add(headGroup);
+
+      // Spinning Golden Sparkle Ring (visible when stunned posing!)
+      const sparkleGroup = new THREE.Group();
+      sparkleGroup.position.y = 2.48;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldMat);
+        star.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55);
+        sparkleGroup.add(star);
       }
+      sparkleGroup.visible = false;
 
-      init() {
-        scene.add(this.root);
-        this.buildFallbackAmaan();
-        this.autoLoadGLB();
-      }
-
-      setStatus(text) {
-        const p1 = document.getElementById('glb-status-pill');
-        const p2 = document.getElementById('voice-modal-glb-status');
-        if (p1) p1.textContent = text;
-        if (p2) p2.textContent = text;
-      }
-
-      buildFallbackAmaan() {
-        this.modelContainer.clear();
-        const g = new THREE.Group();
-        const jacketMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
-        const jeansMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-        const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a077 });
-        const hairMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
-        const accentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-
-        const legGeo = new THREE.BoxGeometry(0.18, 0.72, 0.18);
-        const legL = new THREE.Group(); legL.position.set(-0.12, 0.72, 0);
-        const legLM = new THREE.Mesh(legGeo, jeansMat); legLM.position.y = -0.36; legL.add(legLM);
-        const legR = new THREE.Group(); legR.position.set(0.12, 0.72, 0);
-        const legRM = new THREE.Mesh(legGeo, jeansMat); legRM.position.y = -0.36; legR.add(legRM);
-
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.26), jacketMat);
-        torso.position.y = 1.04;
-
-        const armGeo = new THREE.BoxGeometry(0.14, 0.56, 0.14);
-        const armL = new THREE.Group(); armL.position.set(-0.31, 1.32, 0);
-        const armLM = new THREE.Mesh(armGeo, jacketMat); armLM.position.y = -0.26; armL.add(armLM);
-        const armR = new THREE.Group(); armR.position.set(0.31, 1.32, 0);
-        const armRM = new THREE.Mesh(armGeo, jacketMat); armRM.position.y = -0.26; armR.add(armRM);
-        // Journalist press mic in right hand
-        const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), hairMat);
-        mic.position.set(0, -0.52, -0.1); mic.rotation.x = -0.5;
-        const micTip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), accentMat);
-        micTip.position.set(0, -0.46, -0.2);
-        armR.add(mic, micTip);
-
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.3), skinMat); head.position.y = 1.54;
-        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.32), hairMat); hair.position.y = 1.7;
-        // Headphones
-        const hpBand = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.04, 0.08), accentMat); hpBand.position.y = 1.74;
-        const hpL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.12), accentMat); hpL.position.set(-0.17, 1.55, 0);
-        const hpR = hpL.clone(); hpR.position.x = 0.17;
-
-        g.add(legL, legR, torso, armL, armR, head, hair, hpBand, hpL, hpR);
-        this.modelContainer.add(g);
-        this.fallbackParts = { legL, legR, armL, armR, group: g };
-        this.isCustomGLB = false;
-        this.setStatus('🧍 Amaan 3D: Stylized Fallback (Upload .GLB or Pick File)');
-      }
-
-      normalizeAndAttach(gltfScene, label) {
-        this.modelContainer.clear();
-        const box = new THREE.Box3().setFromObject(gltfScene);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const height = size.y > 0.001 ? size.y : 1;
-        const scale = 1.75 / height;
-        gltfScene.scale.setScalar(scale);
-
-        // Recompute box after scaling so feet sit at y=0 and centered X/Z
-        const box2 = new THREE.Box3().setFromObject(gltfScene);
-        const center = new THREE.Vector3();
-        box2.getCenter(center);
-        gltfScene.position.set(-center.x, -box2.min.y, -center.z);
-
-        // Brighten dark/PBR materials slightly for 3-light budget without shadow maps
-        gltfScene.traverse(obj => {
-          if (obj.isMesh && obj.material) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach(m => {
-              if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.25);
-              if (m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.65);
-              if (m.emissive && m.color) {
-                m.emissive.copy(m.color).multiplyScalar(0.18);
-              }
-            });
-          }
-        });
-
-        this.modelContainer.add(gltfScene);
-        this.fallbackParts = null;
-        this.isCustomGLB = true;
-        this.setStatus(`✅ Amaan 3D Loaded: ${label}`);
-      }
-
-      autoLoadGLB() {
-        if (!this.loader) return;
-        const candidates = ['./amaan_mann_ki_raat_lowpoly.glb', './models/amaan_mann_ki_raat_lowpoly.glb'];
-        const tryNext = (idx) => {
-          if (idx >= candidates.length) return;
-          this.loader.load(
-            candidates[idx],
-            (gltf) => this.normalizeAndAttach(gltf.scene, candidates[idx]),
-            undefined,
-            () => tryNext(idx + 1)
-          );
-        };
-        tryNext(0);
-      }
-
-      loadLocalFile(file) {
-        if (!file || !this.loader) return;
-        const url = URL.createObjectURL(file);
-        this.loader.load(
-          url,
-          (gltf) => {
-            this.normalizeAndAttach(gltf.scene, file.name);
-            URL.revokeObjectURL(url);
-            showToast(`✅ Loaded ${file.name}!`);
-          },
-          undefined,
-          () => {
-            URL.revokeObjectURL(url);
-            showToast('❌ Could not parse .GLB file');
-          }
-        );
-      }
-
-      updateAnimation(dt, moving, sprinting) {
-        if (moving) {
-          this.animPhase += dt * (sprinting ? 14 : 9);
-          const bob = Math.abs(Math.sin(this.animPhase)) * (sprinting ? 0.08 : 0.045);
-          this.modelContainer.position.y = bob;
-          this.modelContainer.rotation.x = sprinting ? -0.1 : -0.04;
-          if (this.fallbackParts) {
-            const sw = Math.sin(this.animPhase) * (sprinting ? 0.75 : 0.45);
-            this.fallbackParts.legL.rotation.x = sw;
-            this.fallbackParts.legR.rotation.x = -sw;
-            this.fallbackParts.armL.rotation.x = -sw * 0.8;
-            this.fallbackParts.armR.rotation.x = sw * 0.4 - 0.25;
-          }
-        } else {
-          this.modelContainer.position.y *= 0.85;
-          this.modelContainer.rotation.x *= 0.85;
-          if (this.fallbackParts) {
-            this.fallbackParts.legL.rotation.x *= 0.85;
-            this.fallbackParts.legR.rotation.x *= 0.85;
-            this.fallbackParts.armL.rotation.x *= 0.85;
-            this.fallbackParts.armR.rotation.x *= 0.85;
-          }
-        }
-      }
-    }
-    const playerCharLoader = new PlayerCharacterLoader();
-
-    function toggleCameraMode() {
-      player.cameraMode = player.cameraMode === '1p' ? '3p' : '1p';
-      document.getElementById('btn-hud-cam').textContent = player.cameraMode === '1p' ? '📷 1P' : '📷 3P';
-      sound.playClick();
-      showToast(player.cameraMode === '3p' ? '📷 Third-Person View (Amaan 3D)' : '📷 First-Person Camcorder POV');
-    }
-      root.add(sparkleGroup);
-
+      // Light #3: Warm Orange PointLight
       const glow = new THREE.PointLight(0xff6b2b, 2.3, 16);
       glow.position.set(0, 1.85, 0.45);
-      root.add(glow);
+
+      root.add(legL, legR, body, sparkleGroup, glow);
       scene.add(root);
 
       enemy = {
@@ -1967,7 +2083,7 @@
     }
 
     // =========================================================================
-    // 8. CAMERA FLASH STUN ("📸 SNAP" PHOTO POSE MECHANIC)
+    // 9. CAMERA FLASH STUN ("📸 SNAP") & GAMEPLAY LIFECYCLE
     // =========================================================================
     function triggerCameraSnap() {
       if (gameState !== 'playing' || player.isHidden) return;
@@ -1980,7 +2096,6 @@
       elCamFlash.style.opacity = '0.92';
       setTimeout(() => { elCamFlash.style.opacity = '0'; }, 180);
 
-      // Check if Mitraman is within 15 units, in front of player, and has clear LOS
       const dx = enemy.x - player.x, dz = enemy.z - player.z;
       const dist = Math.hypot(dx, dz);
       const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
@@ -1998,16 +2113,13 @@
         const playedPose = voiceEngine.play('pose', dist);
         showSubtitle(playedPose ? VOICE_CONFIG.pose.subtitle : SUBTITLES_POSING[(Math.random() * SUBTITLES_POSING.length) | 0]);
         showToast('📸 MITRAMAN STUNNED! POSING FOR 5s!');
-        triggerPhoneEvent('first_snap', 'editor', 'Chief News Editor', 'OMG WHAT A SHOT! Front page ready! 🔥 Keep flashing him if he gets close!');
+        triggerPhoneEvent('first_snap', 'editor', 'Chief News Editor', 'OMG WHAT A SHOT Amaan! Front page ready! 🔥 Keep flashing him if he gets close!');
       } else {
         sound.playCameraShutter(false);
         showToast('📸 No target in frame — wait for recharge!');
       }
     }
 
-    // =========================================================================
-    // 9. GAMEPLAY LIFECYCLE & INTERACTIONS
-    // =========================================================================
     function resetGame() {
       player.x = player.spawnX; player.z = player.spawnZ;
       player.yaw = 0; player.pitch = 0;
@@ -2019,7 +2131,7 @@
       camera.up.set(0, 1, 0);
       camera.rotation.set(0, 0, 0, 'YXZ');
 
-      flashlight.intensity = 2.3;
+      flashlight.intensity = 2.4;
       updateFlashUI();
       elHiddenBadge.classList.add('hidden');
       elSafeBanner.classList.add('hidden');
@@ -2096,14 +2208,14 @@
       setScreen('playing');
       requestLock();
       setTimeout(() => {
-        if (gameState === 'playing') triggerPhoneEvent('start_tip', 'editor', 'Chief News Editor', 'LIVE ON AIR! Grab 3 Golden Tapes & use 📸 SNAP if Mitraman spots you!');
+        if (gameState === 'playing') triggerPhoneEvent('start_tip', 'editor', 'Chief News Editor', 'LIVE ON AIR Amaan! Grab 3 Golden Tapes & use 📸 SNAP if Mitraman spots you!');
       }, 1800);
     }
 
     function toggleFlashlight() {
       if (gameState !== 'playing') return;
       player.flashlightOn = !player.flashlightOn;
-      flashlight.intensity = player.flashlightOn ? 2.3 : 0;
+      flashlight.intensity = player.flashlightOn ? 2.4 : 0;
       updateFlashUI();
       sound.playClick();
     }
@@ -2141,7 +2253,7 @@
         sound.playTapeChime();
         updateObjectiveUI();
         if (player.tapesCollected === 1) {
-          triggerPhoneEvent('tape1', 'group', 'Intern Pinky', '1st Tape secured! 🔥 2 more to go — check the Pause Map if you get lost!');
+          triggerPhoneEvent('tape1', 'group', 'Intern Pinky', '1st Tape secured Amaan! 🔥 2 more to go — check the Pause Map if you get lost!');
           showToast('Golden Tape 1/3 Collected!');
         } else if (player.tapesCollected === 2) {
           triggerPhoneEvent('tape2', 'insider', 'Unknown Insider 🕵️', 'Only 1 Tape left! Mitraman is getting angry, keep your 📸 SNAP ready.');
@@ -2151,7 +2263,7 @@
           exitGate.doorMat.color.setHex(0x10b981);
           exitGate.signMat.map = makeSignTex("EXIT UNLOCKED", "ESCAPE NOW!", "#022c22", "#34d399", "#6ee7b7");
           exitGate.signMat.needsUpdate = true;
-          triggerPhoneEvent('tape3', 'editor', 'Chief News Editor', 'ALL 3 TAPES!! RUN TO THE NORTH EXIT GATE RIGHT NOW! 🚨');
+          triggerPhoneEvent('tape3', 'editor', 'Chief News Editor', 'ALL 3 TAPES!! RUN TO THE NORTH EXIT GATE RIGHT NOW AMAAN! 🚨');
           showToast('All 3 Tapes Collected! Exit Gate Unlocked!');
         }
       } else if (target.type === 'wardrobe') {
@@ -2190,7 +2302,7 @@
     }
 
     // =========================================================================
-    // 10. UPDATE LOOP (UPRIGHT CAMERA, ROOMS, POSING AI, MINIMAP)
+    // 10. UPDATE LOOP (UPRIGHT CAMERA, 1P/3P, AI, MINIMAP)
     // =========================================================================
     let joyX = 0, joyY = 0, touchSprinting = false, lastTime = 0;
 
@@ -2220,7 +2332,7 @@
           elSafeVignette.style.opacity = '1';
           elStaminaBar.classList.replace('bg-amber-400', 'bg-emerald-400');
           elStaminaLabel.textContent = 'STAMINA (2.5x)';
-          triggerPhoneEvent('safe_room', 'mummy', 'Mummy ❤️', 'Shabash beta! Safe Room mein thoda aaram kar le aur chai pee le! ☕');
+          triggerPhoneEvent('safe_room', 'mummy', 'Mummy ❤️', 'Shabash Amaan beta! Safe Room mein thoda aaram kar le aur chai pee le! ☕');
         } else {
           elSafeBanner.classList.add('hidden');
           elSafeVignette.style.opacity = '0';
@@ -2230,10 +2342,12 @@
       }
 
       const regenRate = player.inSafeRoom ? 45 : 18;
-      player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch));
+      player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch));
 
       if (player.isHidden) {
         player.stamina = Math.min(100, player.stamina + regenRate * dt);
+        playerCharLoader.root.visible = false;
+        camera.up.set(0, 1, 0);
         camera.position.set(player.x, 1.55, player.z);
         camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
         return;
@@ -2273,23 +2387,19 @@
       const bobY = moving ? Math.sin(player.bobTime) * (wantsSprint ? 0.075 : 0.04) : 0;
       const show3P = (player.cameraMode === '3p' && !player.isHidden);
       playerCharLoader.root.visible = show3P;
+      camera.up.set(0, 1, 0);
 
       if (show3P) {
         playerCharLoader.root.position.set(player.x, 0, player.z);
         playerCharLoader.root.rotation.y = player.yaw + Math.PI;
         playerCharLoader.updateAnimation(dt, moving, wantsSprint);
 
-        // Smooth third-person over-the-shoulder camera with wall-collision pull-in
         const maxDist = 2.85;
-        const backX = Math.sin(player.yaw);
-        const backZ = Math.cos(player.yaw);
-        const rightX = Math.cos(player.yaw) * 0.42;
-        const rightZ = -Math.sin(player.yaw) * 0.42;
+        const backX = Math.sin(player.yaw), backZ = Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw) * 0.42, rightZ = -Math.sin(player.yaw) * 0.42;
         let camDist = maxDist;
         for (let d = 0.5; d <= maxDist; d += 0.25) {
-          const tx = player.x + backX * d + rightX;
-          const tz = player.z + backZ * d + rightZ;
-          if (collidesWall(tx, tz, 0.3, false)) {
+          if (collidesWall(player.x + backX * d + rightX, player.z + backZ * d + rightZ, 0.3, false)) {
             camDist = Math.max(0.45, d - 0.3);
             break;
           }
@@ -2309,38 +2419,30 @@
       const dist = Math.hypot(player.x - enemy.x, player.z - enemy.z);
       voiceEngine.updateSpatialVolume(dist);
 
-      // POSING STUN STATE (5 Seconds)
       if (enemy.state === 'posing') {
         enemy.poseTimer -= dt;
         elPosingBanner.textContent = `📸 POSING FOR CAMERAS! ${Math.max(0, enemy.poseTimer).toFixed(1)}s`;
         elPosingBanner.classList.remove('hidden');
         elDanger.style.opacity = '0';
 
-        // Face player directly
-        const ang = Math.atan2(player.x - enemy.x, player.z - enemy.z);
-        enemy.yaw = ang;
+        enemy.yaw = Math.atan2(player.x - enemy.x, player.z - enemy.z);
         enemy.root.rotation.y = enemy.yaw;
         enemy.sparkleGroup.visible = true;
         enemy.sparkleGroup.rotation.y += dt * 4.5;
         enemy.eyeMat.color.setHex(0x38bdf8);
         enemy.glow.color.setHex(0xfacc15);
 
-        // Cycle 3 hilarious 3D poses every ~1.6s
         const poseIdx = Math.floor((5.0 - enemy.poseTimer) / 1.65) % 3;
         enemy.legL.rotation.x = 0; enemy.legR.rotation.x = 0;
         if (poseIdx === 0) {
-          // Pose 1: Waving right hand dramatically
-          enemy.armR.rotation.x = -2.4;
-          enemy.armR.rotation.z = Math.sin(now * 0.015) * 0.4;
+          enemy.armR.rotation.x = -2.4; enemy.armR.rotation.z = Math.sin(now * 0.015) * 0.4;
           enemy.armL.rotation.x = -0.3; enemy.armL.rotation.z = 0.2;
           enemy.headGroup.rotation.z = 0.15;
         } else if (poseIdx === 1) {
-          // Pose 2: Double-arm VIP Victory Pose
           enemy.armR.rotation.x = -2.6; enemy.armR.rotation.z = -0.45;
           enemy.armL.rotation.x = -2.6; enemy.armL.rotation.z = 0.45;
           enemy.headGroup.rotation.z = -0.15;
         } else {
-          // Pose 3: Pointing at camera & smiling
           enemy.armR.rotation.x = -1.55; enemy.armR.rotation.z = 0;
           enemy.armL.rotation.x = -0.8; enemy.armL.rotation.z = 0.3;
           enemy.headGroup.rotation.z = Math.sin(now * 0.01) * 0.2;
@@ -2352,7 +2454,7 @@
           enemy.armL.rotation.z = 0; enemy.armR.rotation.z = 0; enemy.headGroup.rotation.z = 0;
           enemy.state = 'chase';
           enemy.chaseTimer = 4.5;
-          showSubtitle("Arre photo leke bhaag gaya?! RUK TU!");
+          showSubtitle("Arre photo leke bhaag gaya Amaan?! RUK TU!");
           sound.playChaseSting();
         }
         return;
@@ -2374,10 +2476,7 @@
 
       if (enemy.state !== 'safe_room_taunt') {
         if (canSee && dist < detectRange) {
-          if (enemy.state !== 'chase') {
-            sound.playChaseSting();
-            voiceEngine.play('chase', dist);
-          }
+          if (enemy.state !== 'chase') { sound.playChaseSting(); voiceEngine.play('chase', dist); }
           enemy.state = 'chase'; enemy.chaseTimer = 4.2;
           enemy.targetX = player.x; enemy.targetZ = player.z;
         } else if (sprinting && !player.inSafeRoom && dist < 11 && enemy.state === 'patrol') {
@@ -2486,10 +2585,10 @@
     }
 
     // =========================================================================
-    // 11. CORNER MINIMAP & FULL PAUSE BLUEPRINT MAP + ROOM DIRECTORY
+    // 11. MINIMAP & FULL PAUSE BLUEPRINT MAP + ROOM DIRECTORY
     // =========================================================================
     function drawMinimap(now) {
-      const ctx = minimapCtx, cell = 5; // 23 * 5 = 115px
+      const ctx = minimapCtx, cell = 5;
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 115, 115);
 
       for (let r = 0; r < ROWS; r++) {
@@ -2521,7 +2620,7 @@
     }
 
     function renderPauseMapAndDirectory() {
-      const ctx = fullMapCtx, cell = 20; // 23 * 20 = 460px
+      const ctx = fullMapCtx, cell = 20;
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 460, 460);
 
       for (let r = 0; r < ROWS; r++) {
@@ -2539,14 +2638,12 @@
         }
       }
 
-      // Wardrobes
       wardrobes.forEach(w => {
         worldToGrid(w.x, w.z, _tmpG1);
         ctx.fillStyle = '#78350f'; ctx.fillRect(_tmpG1.c * cell + 3, _tmpG1.r * cell + 3, cell - 6, cell - 6);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(_tmpG1.c * cell + 3, _tmpG1.r * cell + 3, cell - 6, cell - 6);
       });
 
-      // Tapes
       tapes.forEach(t => {
         if (!t.collected) {
           worldToGrid(t.x, t.z, _tmpG1);
@@ -2556,7 +2653,6 @@
         }
       });
 
-      // Room Labels printed directly on blueprint
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.font = 'bold 12px Inter, sans-serif';
       ctx.textAlign = 'center';
@@ -2569,13 +2665,11 @@
       ctx.fillText('VIP BANQUET', 18.5 * cell, 18.5 * cell);
       ctx.fillText('CORRIDOR', 11.5 * cell, 14 * cell);
 
-      // Mitraman Marker
       const ex = (enemy.x / TILE + COLS * 0.5) * cell, ez = (enemy.z / TILE + ROWS * 0.5) * cell;
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(ex, ez, 8, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
 
-      // Player Marker + View Cone
       const px = (player.x / TILE + COLS * 0.5) * cell, pz = (player.z / TILE + ROWS * 0.5) * cell;
       ctx.save(); ctx.translate(px, pz); ctx.rotate(-player.yaw);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
@@ -2584,7 +2678,6 @@
       ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
       ctx.restore();
 
-      // Room Directory List
       const dirEl = document.getElementById('room-directory-list');
       dirEl.innerHTML = '';
       Object.values(ROOMS).forEach(r => {
@@ -2639,11 +2732,11 @@
           elTouchInteract.className = 'min-w-[84px] h-12 px-3 rounded-2xl bg-zinc-900/85 border-2 border-zinc-600 text-zinc-400 font-black text-[11px] mono tracking-wide shadow-lg transition';
         }
       } else if (gameState === 'menu' || gameState === 'disclaimer') {
-        // Showcase Amaan's 3D model standing in the dimly lit foyer gently rotating
         playerCharLoader.root.visible = true;
         playerCharLoader.root.position.set(0, 0, 22.8);
         playerCharLoader.root.rotation.y = now * 0.00075;
         playerCharLoader.updateAnimation(dt, false, false);
+        camera.up.set(0, 1, 0);
         camera.position.set(0, 1.45, 25.8);
         camera.rotation.set(-0.08, 0, 0, 'YXZ');
       }
@@ -2652,7 +2745,7 @@
     }
 
     // =========================================================================
-    // 12. MULTI-TOUCH JOYSTICK, LOOK DRAG & KEYBOARD/MOUSE CONTROLS
+    // 12. MULTI-TOUCH JOYSTICK, LOOK DRAG & PC CONTROLS
     // =========================================================================
     const joyBase = document.getElementById('joy-base');
     const joyKnob = document.getElementById('joy-knob');
@@ -2681,7 +2774,9 @@
     }, { passive: false });
     joyBase.addEventListener('touchmove', (e) => {
       e.preventDefault(); e.stopPropagation();
-      for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === joyTouchId) updateJoystickCoords(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) updateJoystickCoords(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+      }
     }, { passive: false });
     const endJoyTouch = (e) => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === joyTouchId) releaseJoystick(); };
     joyBase.addEventListener('touchend', endJoyTouch);
@@ -2706,7 +2801,7 @@
         const t = e.changedTouches[i];
         if (t.identifier === lookTouchId) {
           player.yaw -= (t.clientX - lookLastX) * 0.0052;
-          player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - (t.clientY - lookLastY) * 0.0052));
+          player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - (t.clientY - lookLastY) * 0.0052));
           lookLastX = t.clientX; lookLastY = t.clientY;
         }
       }
@@ -2740,9 +2835,11 @@
         if (e.code === 'KeyE') handleInteract();
         if (e.code === 'KeyQ') triggerCameraSnap();
         if (e.code === 'KeyV') toggleCameraMode();
-        if (e.code === 'KeyM') setScreen('phone');
-        if (e.code === 'Escape') setScreen('paused');
-      } else if ((gameState === 'paused' || gameState === 'phone') && (e.code === 'Escape' || e.code === 'KeyM')) {
+        if (e.code === 'KeyP') setScreen('phone');
+        if (e.code === 'KeyM' || e.code === 'Escape') setScreen('paused');
+      } else if (gameState === 'paused' && (e.code === 'Escape' || e.code === 'KeyM')) {
+        setScreen('playing'); requestLock();
+      } else if (gameState === 'phone' && (e.code === 'Escape' || e.code === 'KeyP')) {
         setScreen('playing'); requestLock();
       }
     });
@@ -2753,7 +2850,7 @@
       if (gameState !== 'playing' || joyMouseActive) return;
       if (document.pointerLockElement === renderer.domElement || mouseDown) {
         player.yaw -= e.movementX * 0.0024;
-        player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - e.movementY * 0.0024));
+        player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - e.movementY * 0.0024));
       }
     });
     elContainer.addEventListener('mousedown', (e) => {
@@ -2770,7 +2867,7 @@
     });
 
     // =========================================================================
-    // 13. UI BUTTON WIRING
+    // 13. UI BUTTON WIRING (ZERO INLINE ONCLICK)
     // =========================================================================
     document.getElementById('btn-disclaimer-continue').addEventListener('click', () => { sound.unlock(); voiceEngine.unlock(); setScreen('menu'); });
     document.getElementById('btn-play').addEventListener('click', startMission);
@@ -2778,7 +2875,6 @@
     document.getElementById('btn-howto-close').addEventListener('click', () => elHowTo.classList.add('hidden'));
     document.getElementById('btn-howto-ok').addEventListener('click', () => elHowTo.classList.add('hidden'));
 
-    // Voice Pack Manager Modal Wiring
     const elModalVoices = document.getElementById('modal-voices');
     function openVoiceModal() { renderVoiceModal(); elModalVoices.classList.remove('hidden'); }
     document.getElementById('btn-menu-voices').addEventListener('click', openVoiceModal);
@@ -2787,15 +2883,13 @@
     document.getElementById('btn-voices-done').addEventListener('click', () => { voiceEngine.stop(); elModalVoices.classList.add('hidden'); });
     document.getElementById('btn-voices-reprobe').addEventListener('click', () => voiceEngine.probeAll());
 
-    // Local .GLB Character File Pickers (Menu, Pause, Voices Modal)
-    ['input-glb-menu', 'input-glb-pause', 'input-glb-voices'].forEach(id => {
+    ['input-glb-menu', 'input-glb-pause'].forEach(id => {
       const inp = document.getElementById(id);
       if (inp) inp.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) playerCharLoader.loadLocalFile(e.target.files[0]);
       });
     });
 
-    // Audio Mute, Touch UI, Brightness & Camera Toggle Wiring
     function toggleMute() {
       sound.setMuted(!sound.muted);
       if (sound.muted) voiceEngine.stop();
@@ -2812,15 +2906,14 @@
     }
     document.getElementById('btn-menu-touch').addEventListener('click', toggleTouchUI);
     document.getElementById('btn-pause-touch').addEventListener('click', toggleTouchUI);
+    document.getElementById('btn-hud-touch').addEventListener('click', toggleTouchUI);
 
     const bSlider = document.getElementById('brightness-slider');
     const bVal = document.getElementById('brightness-val');
     bSlider.addEventListener('input', () => {
       bVal.textContent = bSlider.value + '%';
-      if (ambientLight) ambientLight.intensity = (Number(bSlider.value) / 100) * 0.85;
+      if (ambientLight) ambientLight.intensity = (Number(bSlider.value) / 100) * 0.92;
     });
-
-    document.getElementById('btn-hud-cam').addEventListener('click', toggleCameraMode);
 
     const vSlider = document.getElementById('voice-vol-slider');
     const vVal = document.getElementById('voice-vol-val');
@@ -2829,6 +2922,7 @@
       voiceEngine.masterVol = Number(vSlider.value) / 100;
     });
 
+    document.getElementById('btn-hud-cam').addEventListener('click', toggleCameraMode);
     document.getElementById('btn-hud-fs').addEventListener('click', () => {
       try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (e) {}
     });
@@ -2836,7 +2930,6 @@
     document.getElementById('btn-resume-top').addEventListener('click', () => { setScreen('playing'); requestLock(); });
     document.getElementById('btn-pause-menu').addEventListener('click', () => setScreen('menu'));
 
-    // Pause Tabs
     const tabMap = document.getElementById('tab-map'), tabSet = document.getElementById('tab-settings');
     const panelMap = document.getElementById('pause-panel-map'), panelSet = document.getElementById('pause-panel-settings');
     tabMap.addEventListener('click', () => {
@@ -2851,7 +2944,6 @@
       panelSet.classList.remove('hidden'); panelMap.classList.add('hidden');
     });
 
-    // Phone Buttons
     document.getElementById('btn-hud-msg').addEventListener('click', () => setScreen('phone'));
     document.getElementById('phone-toast').addEventListener('click', () => setScreen('phone'));
     document.getElementById('btn-phone-close').addEventListener('click', () => { setScreen('playing'); requestLock(); });
@@ -2861,11 +2953,12 @@
     document.getElementById('btn-play-again').addEventListener('click', startMission);
     document.getElementById('btn-victory-menu').addEventListener('click', () => setScreen('menu'));
 
-    window.onload = function () {
+    // Start immediately on window load
+    window.addEventListener('load', () => {
       syncTouchUIButtons();
       initThree();
       animate();
-    };
+    });
   </script>
 </body>
 </html>
