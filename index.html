@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Mann Ki Raat — Tamasha Mahal 2.5</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Three.js r160 ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="./css/game.css?v=2.5">
+</head>
+<body>
+
+  <!-- Hidden Runtime Error Banner -->
+  <div id="runtime-error-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[2000] max-w-[94vw] w-max bg-red-950/95 border border-red-500 text-red-100 rounded-xl px-3.5 py-2 flex items-center gap-3 shadow-2xl text-xs mono">
+    <span id="runtime-error-text" class="truncate max-w-[75vw]">Runtime error</span>
+    <button id="btn-dismiss-error" class="px-2 py-0.5 rounded bg-red-800 hover:bg-red-700 text-white font-bold">✕</button>
+  </div>
+
+  <!-- 3D WebGL Viewport -->
+  <div id="game-container"></div>
+
+  <!-- Visual Overlays -->
+  <div class="scanlines"></div>
+  <div class="vhs-vignette"></div>
+  <div id="danger-vignette"></div>
+  <div id="safe-vignette"></div>
+  <div id="hide-overlay"></div>
+  <div id="camera-flash-overlay"></div>
+  <div id="shutter-frame" class="flex items-start justify-center pt-5">
+    <div class="px-4 py-1.5 rounded-full bg-black/80 border border-white/60 text-white mono text-xs sm:text-sm font-black tracking-widest">
+      📸 CLICK! PERFECT ANGLE!
+    </div>
+  </div>
+
+  <!-- Close-Up Scary Jumpscare Overlay -->
+  <div id="jumpscare-overlay">
+    <canvas id="jumpscare-canvas" width="640" height="640" class="w-full h-full object-cover scare-active"></canvas>
+    <div class="fixed inset-0 pointer-events-none border-[12px] border-red-700/75"></div>
+    <div class="fixed top-4 left-4 flex items-center gap-2 mono text-xs font-bold text-red-500">
+      <span class="w-2.5 h-2.5 rounded-full bg-red-600 rec-dot"></span> REC
+    </div>
+  </div>
+
+  <!-- 1. DISCLAIMER SCREEN -->
+  <div id="screen-disclaimer" class="fixed inset-0 z-[1100] bg-black/95 flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-xs mono uppercase tracking-widest">
+        <span>⚠</span> Parody &amp; Satire Notice
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">DISCLAIMER</h1>
+      <p class="text-zinc-300 text-sm leading-relaxed">
+        <strong class="text-white">Mann Ki Raat — Tamasha Mahal</strong> is a fictional horror-comedy stealth parody starring <span class="text-sky-400 font-semibold">Amaan</span>. All characters, dialogues, and events are exaggerated satire.
+      </p>
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-300 text-left space-y-1.5">
+        <div><strong class="text-amber-400">☕ CHAI PE CHARCHA:</strong> Grab <strong>Chai patti</strong> &amp; <strong>Doodh</strong> (Canteen), <strong>Adrak</strong> (Library), and <strong>Press Tape</strong> (Print Room), then escape via the North Exit Gate!</div>
+        <div><strong class="text-sky-400">📸 SNAP Camera Stun:</strong> 3 rechargeable flashes! Face Mitraman &amp; tap <strong>📸 SNAP</strong> (<span class="mono">Q</span>) to freeze him into photo-posing for 5s.</div>
+        <div><strong class="text-emerald-400">🛡️ Safe Rooms &amp; Hiding:</strong> Break sight, then use a cupboard or crawl under a table. Your torch switches off automatically.</div>
+      </div>
+      <button id="btn-disclaimer-continue" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 active:scale-[0.98] text-white font-extrabold tracking-wide transition shadow-lg shadow-red-600/25">
+        ENTER TAMASHA MAHAL
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. MAIN MENU SCREEN -->
+  <div id="screen-menu" class="hidden fixed inset-0 z-[1050] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950/92 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xl text-center space-y-3.5">
+      <div class="space-y-1">
+        <div class="flex items-center justify-center gap-2 text-[11px] mono text-red-400 tracking-widest uppercase">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 rec-dot"></span>
+          CAM-01 · TAMASHA MAHAL
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tighter text-white drop-shadow-[0_0_16px_rgba(245,158,11,0.45)]">
+          MANN KI RAAT
+        </h1>
+        <p class="text-amber-400/90 italic text-xs sm:text-sm font-medium">
+          "Chai Pe Charcha · Aur koi sawaal?"
+        </p>
+      </div>
+
+      <button id="btn-play" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 active:scale-[0.98] text-white font-black text-base sm:text-lg tracking-wide transition shadow-lg shadow-amber-600/25">
+        ▶ PLAY AS AMAAN
+      </button>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-howto" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs">
+          How to Play
+        </button>
+        <button id="btn-menu-voices" class="py-2.5 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/60 text-amber-300 font-bold text-xs">
+          🎙️ Voices
+        </button>
+        <label class="py-2.5 px-2.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/60 text-sky-300 font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1">
+          <span>🧍 Load Amaan .GLB</span>
+          <input id="input-glb-amaan-menu" type="file" accept=".glb,.gltf" class="hidden" />
+        </label>
+        <label class="py-2.5 px-2.5 rounded-xl bg-red-950/60 hover:bg-red-900/60 border border-red-500/60 text-red-300 font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1">
+          <span>👹 Load Mitraman .GLB</span>
+          <input id="input-glb-mitra-menu" type="file" accept=".glb,.gltf" class="hidden" />
+        </label>
+        <button id="btn-menu-mute" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-semibold text-xs">
+          🔊 Audio: ON
+        </button>
+        <button id="btn-menu-touch" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs">
+          🕹️ Touch: ON
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-[10px] mono">
+        <button id="btn-toggle-amaan-rig" class="text-sky-300 bg-sky-950/40 hover:bg-sky-900/50 border border-sky-700/60 rounded-lg px-2 py-1 truncate">
+          🧍 Amaan: Sculpted 3D
+        </button>
+        <button id="btn-toggle-mitra-rig" class="text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-700/60 rounded-lg px-2 py-1 truncate">
+          👹 Mitraman: Sculpted 3D
+        </button>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 space-y-1 text-left">
+        <div class="flex justify-between items-center text-[11px] mono text-zinc-300">
+          <span>EXPOSURE / BRIGHTNESS</span>
+          <span id="brightness-val" class="text-amber-400 font-bold">1.25×</span>
+        </div>
+        <input id="brightness-slider" type="range" min="80" max="200" value="125" class="w-full" />
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="modal-howto" class="hidden fixed inset-0 z-[1150] bg-black/85 flex items-center justify-center p-4 scroll-touch">
+    <div class="max-w-md w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-black text-amber-400">HOW TO PLAY</h2>
+        <button id="btn-howto-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <ul class="text-xs sm:text-sm text-zinc-300 space-y-2 leading-relaxed">
+        <li><strong class="text-white">Mission (Chai Pe Charcha):</strong> Collect <span class="text-amber-400 font-bold">Chai patti</span> &amp; <span class="text-amber-400 font-bold">Doodh</span> (Canteen), <span class="text-amber-400 font-bold">Adrak</span> (Grand Library), and <span class="text-amber-400 font-bold">Press Tape</span> (Print Room), then escape via the North <span class="text-emerald-400 font-bold">Exit Gate</span>.</li>
+        <li><strong class="text-amber-300">🔦 Wide Dense Torch:</strong> Toggle with <strong>🔦 TORCH</strong> (<span class="mono bg-zinc-800 px-1 rounded">F</span>) to light up dark rooms clearly.</li>
+        <li><strong class="text-sky-400">📸 SNAP Stun (3 Charges):</strong> Face Mitraman and tap <strong>📸 SNAP</strong> (<span class="mono bg-zinc-800 px-1 rounded">Q</span> / Right-Click) to stun him into photo-posing for 5s!</li>
+        <li><strong class="text-amber-300">🚪 DOORS:</strong> Approach a room door and tap USE (E) to open or close it. Mitraman can open ordinary doors.</li>
+        <li><strong class="text-emerald-400">🚪 HIDE &amp; 🛡️ Safe Rooms:</strong> Break line-of-sight, approach a cupboard or an open table side, then press USE (E). Press again to leave. Either Safe Room grants 2.5× stamina regen.</li>
+      </ul>
+      <button id="btn-howto-ok" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- VOICE PACK MANAGER MODAL -->
+  <div id="modal-voices" class="hidden fixed inset-0 z-[1160] bg-black/88 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="max-w-lg w-full max-h-[90vh] bg-zinc-950 border border-amber-500/40 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/70">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-amber-400">🎙️ MITRAMAN VOICE PACK</h2>
+          <p class="text-[10px] sm:text-xs text-zinc-400 mono">Web Audio Engine · GitHub Pages Diagnostics</p>
+        </div>
+        <button id="btn-voices-close" class="text-zinc-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-4 scroll-touch flex-1 space-y-3">
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between items-center text-xs mono text-zinc-300">
+            <span>VOICE VOLUME</span>
+            <span id="voice-vol-val" class="text-amber-400 font-bold">100%</span>
+          </div>
+          <input id="voice-vol-slider" type="range" min="0" max="100" value="100" class="w-full" />
+        </div>
+        <div class="text-[11px] text-zinc-300 leading-snug bg-zinc-900/60 border border-zinc-800 rounded-xl p-2.5">
+          <strong class="text-emerald-400">GitHub Pages:</strong> Place lowercase clips (<span class="mono text-white">patrol1.m4a</span>, <span class="mono text-white">giveup1.mp3</span>, etc.) in <span class="mono text-emerald-400">audio/</span> next to <span class="mono text-white">index.html</span>, or tap <strong>📂 Pick File</strong> to test locally.
+        </div>
+        <div id="voice-slots-list" class="space-y-2"></div>
+      </div>
+      <div class="p-3 border-t border-zinc-800 bg-zinc-900/60 flex gap-2">
+        <button id="btn-voices-reprobe" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs mono">🔄 Re-Scan</button>
+        <button id="btn-voices-done" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-sm">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. IN-GAME CAMCORDER HUD -->
+  <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col justify-between">
+    <!-- Compact corner HUD -->
+    <div class="w-full flex flex-col gap-1.5">
+      <!-- ROW 1: Left Status + Right Utility Cluster -->
+      <div class="w-full flex items-start justify-between gap-1.5 flex-nowrap">
+        <!-- Top-Left Compact Panel -->
+        <div class="min-w-0 flex-1 max-w-[52vw] sm:max-w-xs flex flex-col gap-1">
+          <div class="bg-black/60 backdrop-blur-sm border border-white/10 rounded-xl px-2 py-1.5 space-y-0.5">
+            <div class="flex items-center gap-1.5 mono text-[10px] sm:text-xs font-bold text-white">
+              <span class="w-2 h-2 rounded-full bg-red-600 rec-dot shrink-0"></span>
+              <span class="text-red-400">REC</span>
+              <span id="hud-timer" class="text-zinc-200">00:00:00</span>
+            </div>
+            <div id="hud-checklist" class="text-[9px] sm:text-[11px] text-zinc-200 font-semibold leading-tight truncate">
+              Chai patti · Doodh · Adrak · Tape
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5 pointer-events-auto">
+              <div class="flex items-end gap-0.5 h-2.5">
+                <div id="signal-bars" class="flex items-end gap-0.5 h-2.5">
+                  <span class="w-1 h-1 bg-zinc-700 rounded-sm"></span>
+                  <span class="w-1 h-1.5 bg-zinc-700 rounded-sm"></span>
+                  <span class="w-1 h-2 bg-zinc-700 rounded-sm"></span>
+                  <span class="w-1 h-2.5 bg-zinc-700 rounded-sm"></span>
+                  <span class="w-1 h-3 bg-zinc-700 rounded-sm"></span>
+                </div>
+              </div>
+              <span id="signal-status" class="text-[9px] mono font-bold text-emerald-400">CLEAR</span>
+              <button id="btn-toggle-minimap" class="ml-auto bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 rounded px-1.5 py-0.5 text-[8px] mono text-zinc-300">
+                RADAR
+              </button>
+            </div>
+          </div>
+
+          <!-- Keep navigation in the upper-left status area, away from Amaan. -->
+          <div id="hud-location">
+            <span id="hud-room-name">CENTRAL CORRIDOR</span>
+            <div id="compass-pill">
+              <span id="compass-arrow">▲</span>
+              <span id="compass-label">CHAI PATTI · 12M</span>
+            </div>
+          </div>
+
+          <!-- Collapsible Compact TAMASHA CAM Minimap -->
+          <div id="minimap-wrap" class="bg-black/75 border border-white/15 rounded-xl p-1 w-[84px] sm:w-[104px] shadow-lg">
+            <div class="flex justify-between text-[7px] mono text-zinc-400 px-0.5 mb-0.5">
+              <span>CAM</span><span class="text-emerald-400">S=SAFE</span>
+            </div>
+            <canvas id="minimap" width="115" height="115" class="w-full h-auto rounded-lg bg-zinc-950"></canvas>
+          </div>
+        </div>
+
+        <!-- Top-Right Compact Utility Cluster -->
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 pointer-events-auto">
+          <button id="btn-hud-msg" title="Phone Messages (P)" class="relative bg-black/70 hover:bg-zinc-800 border border-emerald-400/50 rounded-lg px-2 py-1.5 text-xs mono font-bold text-emerald-300">
+            📱
+            <span id="msg-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-red-600 text-white text-[9px] font-black flex items-center justify-center border border-white">0</span>
+          </button>
+          <button id="btn-hud-cam" title="Toggle 1P / 3P (V)" class="bg-black/70 hover:bg-zinc-800 border border-sky-400/50 rounded-lg px-2 py-1.5 text-[10px] mono font-extrabold text-sky-300">
+            1P
+          </button>
+          <button id="btn-hud-mute" title="Mute Audio" class="bg-black/70 hover:bg-zinc-800 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white">
+            🔊
+          </button>
+          <button id="btn-hud-fs" title="Fullscreen" class="bg-black/70 hover:bg-zinc-800 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white">
+            ⛶
+          </button>
+          <button id="btn-hud-pause" title="Pause & Map (M / Esc)" class="bg-black/75 hover:bg-zinc-800 border border-amber-400/60 rounded-lg px-2 py-1.5 text-[10px] sm:text-xs mono font-extrabold text-amber-300">
+            ⏸ MAP
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- WhatsApp Notification Banner -->
+    <button id="phone-toast" class="hidden pointer-events-auto fixed top-28 left-1/2 -translate-x-1/2 z-40 max-w-[90vw] sm:max-w-md w-max bg-zinc-950/95 border border-emerald-400/80 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-[0_0_24px_rgba(16,185,129,0.4)] text-left active:scale-95">
+      <span class="text-base">💬</span>
+      <div class="min-w-0">
+        <div id="phone-toast-sender" class="text-[10px] mono font-extrabold text-emerald-400 uppercase">Chief News Editor</div>
+        <div id="phone-toast-text" class="text-xs text-white font-semibold truncate max-w-[66vw] sm:max-w-xs">Amaan!</div>
+      </div>
+    </button>
+
+    <!-- Safe Room & Posing Badges -->
+    <div id="safe-room-banner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400 text-emerald-200 mono text-[10px] sm:text-xs font-black tracking-wide whitespace-nowrap">
+      🛡️ SAFE ZONE — MITRAMAN BLOCKED
+    </div>
+    <div id="posing-banner" class="hidden fixed top-32 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-amber-500/95 border border-white text-black mono text-xs font-black tracking-wide whitespace-nowrap">
+      📸 POSING FOR CAMERAS! 5.0s
+    </div>
+
+    <!-- Fixed crosshair and off-centre feedback -->
+    <div id="hud-feedback" class="fixed inset-0 pointer-events-none">
+      <div id="crosshair" class="w-1.5 h-1.5 rounded-full bg-white/90 shadow-[0_0_4px_#000]"></div>
+      <div id="interact-prompt" class="hidden mt-4 px-3.5 py-1 rounded-full bg-black/85 border border-amber-400/70 text-amber-300 mono text-xs font-bold shadow-lg">
+        [E] Grab
+      </div>
+      <div id="status-toast" class="hidden mt-3 px-4 py-1.5 rounded-lg bg-black/88 border border-amber-500/60 text-amber-200 text-xs sm:text-sm font-semibold text-center max-w-[85vw] shadow-xl"></div>
+    </div>
+
+    <!-- Satirical Subtitle Bar -->
+    <div id="subtitle-box" class="hidden fixed bottom-36 left-1/2 -translate-x-1/2 z-30 max-w-[86vw] sm:max-w-md w-max px-3.5 py-1.5 rounded-xl bg-black/85 border border-orange-500/55 text-center shadow-xl">
+      <span class="text-orange-400 font-bold text-xs">Mitraman: </span>
+      <span id="subtitle-text" class="text-zinc-100 text-xs italic"></span>
+    </div>
+
+    <!-- Bottom-Center Stamina Bar (Raised above Android nav bar) -->
+    <div class="fixed bottom-[24px] left-1/2 -translate-x-1/2 z-20 w-[144px] sm:w-[160px] flex flex-col items-center gap-1">
+      <div id="hud-hidden-badge" class="hidden px-2.5 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/70 text-sky-300 mono text-[10px] font-bold">
+        ● HIDDEN · TORCH OFF
+      </div>
+      <div class="w-full bg-black/65 border border-white/15 rounded-xl px-2.5 py-1.5 space-y-1">
+        <div class="flex justify-between text-[9px] mono font-bold tracking-wider text-zinc-200">
+          <span id="stamina-label">STAMINA</span>
+          <span id="hud-stamina-pct">100%</span>
+        </div>
+        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="hud-stamina-bar" class="h-full bg-amber-400 transition-colors" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSIC ERGONOMIC ANDROID / MOBILE MULTI-TOUCH CONTROLS -->
+  <div id="touch-controls" class="hidden">
+    <!-- Bottom-Left: Glowing Golden-Orb Virtual Joystick -->
+    <div id="joy-zone">
+      <div id="joy-base">
+        <span class="joy-arrow up">▲</span>
+        <span class="joy-arrow down">▼</span>
+        <span class="joy-arrow left">◄</span>
+        <span class="joy-arrow right">►</span>
+        <div id="joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Classic Ergonomic Cluster (USE/HIDE, SNAP, TORCH, RUN) -->
+    <div id="action-pad" class="flex flex-col gap-2">
+      <!-- Top Wide Pill: USE / HIDE -->
+      <button id="touch-use" class="ergo-btn w-full py-2.5 px-2 text-[11px] tracking-wide">
+        <span id="use-btn-label">✋ USE / HIDE</span>
+      </button>
+
+      <!-- Middle Row: SNAP Camera Stun (with 3 Blue Recharge Pips) -->
+      <button id="touch-snap" class="ergo-btn snap-ready w-full py-2 px-2.5 justify-between text-[11px]">
+        <span>📸 SNAP</span>
+        <span class="flex items-center gap-1">
+          <span id="pip-0" class="w-2.5 h-2 rounded-sm bg-sky-400 shadow-[0_0_6px_#38bdf8]"></span>
+          <span id="pip-1" class="w-2.5 h-2 rounded-sm bg-sky-400 shadow-[0_0_6px_#38bdf8]"></span>
+          <span id="pip-2" class="w-2.5 h-2 rounded-sm bg-sky-400 shadow-[0_0_6px_#38bdf8]"></span>
+        </span>
+      </button>
+
+      <!-- Bottom Row: TORCH + RUN -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="touch-torch" class="ergo-btn torch-on py-2.5 px-1.5 flex-col gap-0.5 text-[10px]">
+          <span>🔦 TORCH</span>
+          <span id="torch-btn-sub" class="text-[9px] text-amber-300">ON · 100%</span>
+        </button>
+        <button id="touch-run" class="ergo-btn py-2.5 px-1.5 flex-col gap-0.5 text-[10px]">
+          <span>🏃 RUN</span>
+          <span id="run-btn-sub" class="text-[9px] text-zinc-400">HOLD</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PAUSE MENU WITH FULL INTERACTIVE MAP & ROOM DIRECTORY -->
+  <div id="screen-pause" class="hidden fixed inset-0 z-[1060] bg-black/88 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="max-w-2xl w-full max-h-[94vh] bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 bg-zinc-900/60">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-white tracking-tight">TAMASHA MAHAL 2.5 — TACTICAL PAUSE</h2>
+          <p class="text-[10px] sm:text-xs text-zinc-400 mono">Live Blueprint &amp; Room Directory</p>
+        </div>
+        <button id="btn-resume-top" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs sm:text-sm">
+          ▶ RESUME
+        </button>
+      </div>
+
+      <div class="flex border-b border-zinc-800 bg-zinc-950 text-xs font-extrabold mono">
+        <button id="tab-map" class="flex-1 py-2.5 text-amber-400 border-b-2 border-amber-400 bg-amber-500/10">
+          🗺️ FULL MANSION MAP
+        </button>
+        <button id="tab-settings" class="flex-1 py-2.5 text-zinc-400 hover:text-white border-b-2 border-transparent">
+          ⚙️ CONTROLS, VOICES &amp; 3D
+        </button>
+      </div>
+
+      <div class="p-3.5 sm:p-4 scroll-touch flex-1 space-y-4">
+        <div id="pause-panel-map" class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 items-center sm:items-start">
+            <div class="w-full max-w-[320px] aspect-square bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 shrink-0">
+              <canvas id="full-map-canvas" width="460" height="460" class="w-full h-full rounded-lg bg-zinc-950"></canvas>
+            </div>
+            <div class="flex-1 w-full bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 space-y-2 text-xs">
+              <div class="font-black text-amber-400 mono text-[11px] uppercase tracking-wider">Map Legend</div>
+              <div class="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-[11px] text-zinc-200">
+                <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#bb9a77] inline-block"></span> Closed door</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#668c80] inline-block"></span> Open door</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white inline-block border border-sky-400"></span> Amaan (View Cone)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Mitraman (Live Radar)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Chai Items / Press Tape</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Safe Room (Blocked)</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-[#bb9a77] inline-block"></span> Hiding furniture</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span> North Exit Gate</div>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="font-black text-zinc-200 mono text-xs uppercase tracking-wider">Room Directory</div>
+            <div id="room-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <div id="pause-panel-settings" class="hidden space-y-3">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex justify-between items-center text-xs mono text-zinc-300">
+              <span>EXPOSURE / BRIGHTNESS</span>
+              <span id="pause-brightness-val" class="text-amber-400 font-bold">1.25×</span>
+            </div>
+            <input id="pause-brightness-slider" type="range" min="80" max="200" value="125" class="w-full" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button id="btn-pause-mute" class="py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs">🔊 Audio: ON</button>
+            <button id="btn-pause-voices" class="py-2.5 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-300 font-bold text-xs">🎙️ Voices</button>
+            <button id="btn-pause-touch" class="py-2.5 rounded-xl bg-zinc-900 border border-amber-500/50 text-amber-300 font-bold text-xs">🕹️ Touch: ON</button>
+            <label class="py-2.5 rounded-xl bg-sky-950/60 border border-sky-500/60 text-sky-300 font-bold text-xs cursor-pointer flex items-center justify-center">
+              🧍 Load Amaan .GLB
+              <input id="input-glb-amaan-pause" type="file" accept=".glb,.gltf" class="hidden" />
+            </label>
+            <label class="py-2.5 rounded-xl bg-red-950/60 border border-red-500/60 text-red-300 font-bold text-xs cursor-pointer flex items-center justify-center">
+              👹 Load Mitraman .GLB
+              <input id="input-glb-mitra-pause" type="file" accept=".glb,.gltf" class="hidden" />
+            </label>
+            <button id="btn-pause-cam" class="py-2.5 rounded-xl bg-zinc-900 border border-sky-500/50 text-sky-300 font-bold text-xs">📷 View: 1P</button>
+          </div>
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3.5 text-xs text-zinc-300 space-y-1.5">
+            <div class="font-bold text-amber-400 mono">DESKTOP CONTROLS</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">WASD</span> Move · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Mouse</span> Look · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Shift</span> Sprint</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">E</span> Use / Hide · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">F</span> Torch · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Q</span> / Right-Click: 📸 Snap Stun</div>
+            <div><span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">V</span> 1P/3P · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">P</span> Phone · <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">M</span> / <span class="mono bg-zinc-800 px-1.5 py-0.5 rounded text-white">Esc</span> Pause &amp; Map</div>
+          </div>
+          <button id="btn-pause-menu" class="w-full py-3 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-red-200 font-bold text-xs">
+            EXIT TO MAIN MENU
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. IN-GAME SMARTPHONE (WHATSAPP & NEWS EDITOR) -->
+  <div id="screen-phone" class="hidden fixed inset-0 z-[1080] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="max-w-md w-full h-[86vh] max-h-[640px] bg-zinc-950 border-2 border-zinc-700 rounded-[28px] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-2 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] mono text-zinc-300">
+        <span class="font-bold text-emerald-400">WhatsApp · Tamasha 5G</span>
+        <button id="btn-phone-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">✕ CLOSE</button>
+      </div>
+      <div id="phone-chat-tabs" class="flex gap-1.5 p-2 bg-zinc-900/70 border-b border-zinc-800 overflow-x-auto shrink-0"></div>
+      <div class="px-4 py-2 bg-emerald-950/40 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <div id="phone-active-name" class="text-sm font-black text-white">Chief News Editor</div>
+          <div id="phone-active-sub" class="text-[10px] text-emerald-400 mono">online</div>
+        </div>
+        <span id="phone-active-avatar" class="text-2xl">📺</span>
+      </div>
+      <div id="phone-messages" class="flex-1 p-3 space-y-2.5 scroll-touch bg-[#0b141a]"></div>
+      <div class="p-2.5 bg-zinc-900 border-t border-zinc-800 space-y-1.5">
+        <div class="text-[9px] mono text-zinc-400 uppercase tracking-wider">1-Tap Quick Replies</div>
+        <div id="phone-quick-replies" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. "GHEE KHATAM" GAME OVER SCREEN -->
+  <div id="screen-gameover" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
+    <div class="max-w-md w-full bg-zinc-950/90 border border-red-900/60 rounded-2xl p-7 text-left space-y-4 shadow-2xl">
+      <div class="text-xs mono text-red-400 tracking-widest uppercase">CHAI PE CHARCHA</div>
+      <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight">Ghee khatam</h2>
+      <p class="text-sm text-zinc-300 italic">"Aur koi sawaal?"</p>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Face Mitraman and tap <strong class="text-sky-400">📸 SNAP</strong> to freeze him into posing, or slip into a Safe Room when the chant gets loud.
+      </p>
+      <div class="flex gap-3 pt-2">
+        <button id="btn-retry" class="flex-1 py-3 rounded-xl bg-red-700 hover:bg-red-600 text-white font-extrabold tracking-wide">TRY AGAIN</button>
+        <button id="btn-gameover-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. VICTORY SCREEN -->
+  <div id="screen-victory" class="hidden fixed inset-0 z-[1100] bg-black/92 flex items-center justify-center p-5">
+    <div class="max-w-md w-full bg-zinc-950 border border-emerald-700/70 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs mono uppercase tracking-widest">
+        BREAKING NEWS · LIVE WITH AMAAN
+      </div>
+      <h2 class="text-3xl font-black text-emerald-400 leading-tight">
+        EXCLUSIVE INTERVIEW LEAKED!
+      </h2>
+      <p class="text-sm text-zinc-300">
+        Amaan escaped Tamasha Mahal with all 4 items in <span id="victory-time" class="mono text-amber-400 font-bold">00:00:00</span>!
+      </p>
+      <div class="grid grid-cols-2 gap-2 text-xs mono bg-zinc-900/80 border border-zinc-800 rounded-xl p-3">
+        <div><span class="text-zinc-400">ITEMS:</span> <span class="text-amber-400 font-bold">4/4</span></div>
+        <div><span class="text-zinc-400">📸 PHOTOS:</span> <span id="victory-photos" class="text-sky-400 font-bold">0</span></div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button id="btn-play-again" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold">PLAY AGAIN</button>
+        <button id="btn-victory-menu" class="flex-1 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js?v=2.5"></script>
+</body>
+</html>
