@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tamasha Mahal | Character Lab</title>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101114;color:#f0e9df}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#242129,#0d0f13 70%)}header{padding:20px clamp(16px,5vw,60px);border-bottom:1px solid #343036;display:flex;align-items:center;justify-content:space-between;gap:15px}h1{font-size:clamp(18px,3vw,26px);margin:0;color:#e6c8a4}header a{color:#a9a4ab;font-size:13px;text-decoration:none}main{max-width:1000px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px}.stage{position:relative;overflow:hidden;min-height:550px;height:min(72vh,740px);border:1px solid #38343b;border-radius:15px;background:radial-gradient(ellipse,#292831,#101114);touch-action:none}.stage img{width:100%;height:100%;object-fit:contain;position:absolute}.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.stage p{position:absolute;bottom:14px;left:15px;margin:0;background:#141318b0;padding:7px 10px;border-radius:6px;font-size:12px;color:#c7bdb1}.panel h2{font-size:15px;color:#aaa1a0;margin-top:24px}.panel h2:first-child{margin-top:0}.controls{display:grid;gap:7px}button{cursor:pointer;background:#1c1b21;border:1px solid #3e3b40;color:#ede7de;font:inherit;padding:13px 10px;border-radius:8px;text-align:left}button[aria-pressed=true]{border-color:#dcb37f;background:#493527;color:#eed6b4}button:disabled{opacity:.35}.note{line-height:1.5;font-size:13px;color:#aaa1a0}#status{font-size:12px;color:#c4ac8a} @media(max-width:650px){main{display:flex;flex-direction:column;padding:12px;gap:14px}.stage{height:55vh;min-height:340px}.panel h2{margin-top:14px}.controls{display:flex;flex-wrap:wrap}.controls button{flex:1;text-align:center;padding:10px}}
+</style>
+</head>
+<body>
+<header><h1>Tamasha Mahal · Character Lab</h1><a href="./index.html">Play game ↗</a></header>
+<main>
+<div class="stage" id="stage"><img id="still" src="./previews/amaan.png" alt="Character preview"><p id="status" role="status">Loading 3D preview…</p></div>
+<section class="panel"><h2>Character</h2><div class="controls" id="choices"><button data-character="amaan" aria-pressed="true">Amaan</button><button data-character="mitraman" aria-pressed="false">Theatre Master</button></div>
+<h2>Animation</h2><div class="controls" id="clips"><button data-clip="Idle">Idle</button><button data-clip="Walk">Walk</button><button data-clip="Run">Run</button><button data-clip="Flash">Flash</button><button data-clip="Pose">Pose</button><button data-clip="Attack">Attack</button></div>
+<h2>View</h2><div class="controls"><button id="face">Face close-up</button><button id="full">Full body</button></div>
+<p class="note">Drag the character to rotate. Choose an animation to test the rig. These are the same GLB assets loaded by the game.</p>
+</section></main>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CharacterAnimator, fitModel } from './js/characters.js';
+const stage=document.querySelector('#stage'), still=document.querySelector('#still'), status=document.querySelector('#status');
+let renderer, current, animator, desired='Idle', loadId=0, active='amaan', angle=.15, close=false, drag=null;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a191f);
+const camera=new THREE.PerspectiveCamera(34,1,.02,100);
+scene.add(new THREE.HemisphereLight(0xdbe5ff,0x392f2e,2.5));
+for(const [color,intensity,x,y,z] of [[0xffe5ca,3,-3,4,3],[0xc0d7ff,1.7,3,2,2],[0xf6a468,2,0,3,-3]]){const light=new THREE.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);}
+const ground=new THREE.Mesh(new THREE.CircleGeometry(2,64),new THREE.MeshStandardMaterial({color:0x232128,roughness:.9}));ground.rotation.x=-Math.PI/2;ground.position.y=-.008;scene.add(ground);
+const buttons=[...document.querySelectorAll('[data-clip]')];
+function controls(){for(const b of buttons){b.disabled=!animator?.find(b.dataset.clip);b.setAttribute('aria-pressed',String(desired===b.dataset.clip));}}
+async function load(name){
+ const id=++loadId; active=name; desired='Idle';close=false;angle=.15;status.textContent='Loading '+name+'…';still.src='./previews/'+name+'.png';still.hidden=false; renderer.domElement.style.visibility='hidden';
+ for(const b of document.querySelectorAll('[data-character]')) b.setAttribute('aria-pressed',String(b.dataset.character===name));
+ try{const asset=await new GLTFLoader().loadAsync('./models/'+name+'.glb');if(id!==loadId)return;if(animator)animator.dispose();if(current)scene.remove(current);current=fitModel(asset.scene,1.8);scene.add(current);animator=new CharacterAnimator(asset.scene,asset.animations);animator.play('Idle');still.hidden=true;renderer.domElement.style.visibility='visible';status.textContent='Drag to rotate · '+asset.animations.length+' clips';controls();}
+ catch(e){status.textContent='Model load failed. Serve this folder over HTTP.';console.error(e);}
+}
+for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>load(b.dataset.character);
+for(const b of buttons)b.onclick=()=>{desired=b.dataset.clip;controls();};
+document.querySelector('#face').onclick=()=>close=true;document.querySelector('#full').onclick=()=>close=false;
+stage.addEventListener('pointerdown',e=>{drag=e.clientX;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(drag!==null){angle+=(e.clientX-drag)*.012;drag=e.clientX;}});
+stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
+try{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;stage.insertBefore(renderer.domElement,status);new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();}).observe(stage);
+let last=performance.now();function tick(now){requestAnimationFrame(tick);let dt=Math.min(.05,(now-last)/1000);last=now;if(current){current.rotation.y=angle;animator.update(dt,desired);}const y=close?1.58:.92; const dist=close?1.0:3.6;camera.position.set(0,y+.08,dist);camera.lookAt(0,y,0);renderer.render(scene,camera);}requestAnimationFrame(tick);load('amaan');}
+catch(e){status.textContent='WebGL unavailable on this device · still preview';console.error(e);for(const b of document.querySelectorAll('[data-character]')) b.onclick=()=>{still.src='./previews/'+b.dataset.character+'.png';for(const x of document.querySelectorAll('[data-character]')) x.setAttribute('aria-pressed',String(x===b));};}
+</script>
+</body>
+</html>
